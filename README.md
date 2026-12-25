@@ -5,6 +5,10 @@ A family quiz for one TV and everyone's phones. No accounts and no app.
 - **TV:** open `tv.html` on the laptop plugged into the TV.
 - **Phones:** scan the QR code, or open the main page and type the room code.
 
+There are six games, a leaderboard after each round and a final one at the end. Questions are in
+`app/content.js`, and `answers.html` lists the answers for the host. Pictures and music you add stay in
+your own browser and are never uploaded.
+
 The laptop runs the game. Phones and laptop pass encrypted messages through free public relays
 (broker.emqx.io and broker.hivemq.com), so everyone needs internet but not the same Wi-Fi.
 Room codes keep strangers out by obscurity, not strong security: do not send anything private.

@@ -34,25 +34,41 @@ function hear(m) {
   const p = m.players.find(x => x.pub === me.pub);
   if (!p) { if (mine) return fail('The host took you out of the quiz. You can join again.'); return; }
   if (!mine) { store.set('xq-room', code); $('#join').hidden = true; $('#play').hidden = false; document.activeElement?.blur(); keepAwake(); }
-  if (m.q !== state?.q) { opened = performance.now() - (m.age || 0); pressed = null; }
+  if (m.q !== state?.q) { opened = performance.now() - (m.age || 0); pressed = null; sent = null; note = ''; count = p.n || 0; $('#txt').value = ''; }
   state = m; mine = p; draw();
 }
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), points = n => `${n} ${n === 1 ? 'point' : 'points'}`;
 function draw() {
   if (!mine) return;
   $('#me').textContent = mine.name; $('#pts').textContent = mine.score;
   const lost = !net?.up() || Date.now() - heard > 12000;
   $('#net').hidden = !lost; $('#net').textContent = net?.up() ? 'Waiting for the TV…' : 'Reconnecting…';
-  const b = $('#buzz'), s = state, other = s.who && s.players.find(p => p.pub === s.who)?.name, own = s.who === me.pub, out = s.out.includes(me.pub);
-  let cls = 'wait', txt = 'Get ready', hint = 'Watch the TV';
-  if (s.phase === 'open') { if (out) { txt = 'Locked out'; hint = 'Someone else gets a chance now'; } else if (pressed) { txt = 'Buzzed!'; hint = ''; } else { cls = 'live'; txt = 'Buzz!'; hint = 'Tap when you know it'; } }
-  if (s.phase === 'buzzed') { if (own) { cls = 'mine'; txt = 'You’re first!'; hint = 'Say your answer out loud'; } else { txt = `${other || 'Someone'} got there first`; hint = ''; } }
-  if (s.phase === 'done') { if (own) { cls = 'mine'; txt = 'Correct!'; hint = 'Point to you'; } else { txt = other ? `Point to ${other}` : 'No points this time'; hint = 'Next one coming up'; } }
-  b.className = cls; b.textContent = txt; b.disabled = cls !== 'live' || lost; $('#hint').textContent = hint;
-  const now = s.q + s.phase; if (now !== lastPhase) { if (cls === 'live') navigator.vibrate?.(60); if (cls === 'mine') navigator.vibrate?.([120, 60, 200]); lastPhase = now; }
+  const s = state, u = s.ui, k = u.k, done = u.phase === 'done', asking = ['write', 'vote', 'year'].includes(k) && !done;
+  const other = s.who && s.players.find(p => p.pub === s.who)?.name, own = s.who === me.pub, out = s.out.includes(me.pub);
+  let cls = 'wait', txt = 'Get ready', hint = u.h || '';
+  if (k === 'wait') txt = u.t;
+  if (k === 'final') { cls = mine.place === 1 && mine.score ? 'mine' : 'wait'; txt = mine.place === 1 && mine.score ? 'You won!' : `You came ${ordinal(mine.place)}`; hint = `Final score: ${points(mine.score)}`; }
+  if (k === 'buzz') {
+    if (u.phase === 'open') { if (out) { txt = 'Locked out'; hint = 'Someone else gets a chance now'; } else if (pressed) txt = 'Buzzed!'; else { cls = 'live'; txt = 'Buzz!'; hint = 'Tap when you know it'; } }
+    if (u.phase === 'buzzed') { if (own) { cls = 'mine'; txt = 'You’re first!'; hint = 'Say your answer out loud'; } else txt = `${other || 'Someone'} got there first`; }
+    if (done) { if (own) { cls = 'mine'; txt = `Correct! +${mine.got}`; } else txt = other ? `${other} got it` : 'No points this time'; hint = `It was ${u.a}`; }
+  } else if (done) { cls = mine.got ? 'mine' : 'wait'; txt = mine.got ? `Yes! +${mine.got}` : k === 'year' ? `It was ${u.a}` : sent ? 'Not this time' : 'No answer sent'; hint = k === 'vote' ? (u.a === 'Real' ? 'It’s real' : 'It was made up') : `It was ${u.a}`; }
+  const b = $('#buzz'); b.hidden = asking; b.className = cls; b.textContent = txt; b.disabled = cls !== 'live' || lost;
+  $('#clue').hidden = !(asking && u.c); $('#clue').textContent = u.c || '';
+  $('#vote').hidden = !(asking && k === 'vote'); document.querySelectorAll('#vote button').forEach(x => x.setAttribute('aria-pressed', sent?.v === x.dataset.v));
+  $('#ans').hidden = !(asking && k !== 'vote'); const t = $('#txt'); t.inputMode = k === 'year' ? 'numeric' : 'text'; t.maxLength = k === 'year' ? 4 : 80; $('#ansL').textContent = k === 'year' ? 'Which year?' : 'Your answer';
+  if (asking) hint = sent ? (mine.n >= sent.n ? `Sent: ${sent.v}. You can change it until the answer shows.` : 'Sending…') : note || hint;
+  $('#hint').textContent = hint;
+  const now = s.q + (u.phase || k); if (now !== lastPhase) { if (cls === 'live') navigator.vibrate?.(60); if (cls === 'mine') navigator.vibrate?.([120, 60, 200]); lastPhase = now; }
 }
+/* typed answers, votes and years: resent until the TV confirms it has the latest one */
+let sent = null, count = 0, note = '';
+function answer(v) { note = ''; sent = { q: state.q, n: ++count, v }; say('ans', sent); navigator.vibrate?.(40); keepAwake(); draw(); }
+$('#vote').addEventListener('click', e => { const v = e.target.dataset.v; if (v && state) answer(v); });
+$('#ans').addEventListener('submit', e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v || !state) return; if (state.ui.k === 'year' && !/^(19|20)\d\d$/.test(v)) { sent = null; note = 'Type all four digits, like 1984.'; return draw(); } $('#txt').blur(); answer(v); });
 /* The time taken since this phone saw the round open is sent too, so a slower connection is not a disadvantage */
-function press(e) { e.preventDefault(); if ($('#buzz').disabled || pressed || state?.phase !== 'open') return; pressed = { q: state.q, el: Math.round(performance.now() - opened) }; say('buzz', pressed); navigator.vibrate?.(40); keepAwake(); draw(); }
-function rebuzz() { if (pressed && state?.phase === 'open' && state.q === pressed.q) say('buzz', pressed); }
+function press(e) { e.preventDefault(); if ($('#buzz').disabled || pressed || state?.ui.phase !== 'open') return; pressed = { q: state.q, el: Math.round(performance.now() - opened) }; say('buzz', pressed); navigator.vibrate?.(40); keepAwake(); draw(); }
+function rebuzz() { if (state?.ui.phase !== 'open') return; if (pressed && state.q === pressed.q) say('buzz', pressed); if (sent && sent.q === state.q && mine.n < sent.n) say('ans', sent); }
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mine) { keepAwake(); say('here'); } });
 
