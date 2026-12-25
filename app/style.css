@@ -111,3 +111,68 @@ textarea{font:inherit;width:100%;min-height:150px;background:#fff;color:var(--in
 .sheet{display:block;padding:20px;max-width:760px;margin:auto;height:auto}.sheet h2{margin:28px 0 8px}.sheet li{margin-bottom:8px}.sheet strong{color:var(--sun)}
 .board b{background:none;padding:0}
 .it span{flex:1}.row.left{justify-content:flex-start;margin-bottom:12px}.it.film{flex-wrap:wrap}.it.film img{width:144px;height:81px}.it.film input{flex:1 1 200px}#setup #err{position:sticky;top:-24px;z-index:2;background:var(--snow);padding:6px 0}#setup #err:empty{display:none}
+
+/* ---------- the look: one set of colours per game, thick outlines and solid shadows ---------- */
+body{transition:background-color .5s}
+[data-theme=pic]{--red:#1c5a9c;--deep:#123e6e;--pink:#cfe6fb}
+[data-theme=titles]{--red:#a8245f;--deep:#741440;--pink:#ffd0e2}
+[data-theme=mus]{--red:#0f5c43;--deep:#093c2c;--pink:#c9f0df;--fir:#1a7f5b}
+[data-theme=humbug]{--red:#55254c;--deep:#35142f;--pink:#ffe6b0}
+[data-theme=years]{--red:#0b6673;--deep:#074550;--pink:#c5eff3}
+[data-theme=plots]{--red:#b0430f;--deep:#772b06;--pink:#ffdcb8}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#bg i{position:absolute;inset:-160px 0 0 -160px;opacity:.075;animation:drift 26s linear infinite}
+@keyframes drift{to{transform:translate(160px,160px)}}
+.face{width:1.6em;height:1.6em;flex:none;overflow:visible;display:block}
+.tv header h1{transform:rotate(-1.5deg);text-shadow:0 .07em 0 var(--deep)}
+.tv button:not(.door):not(.nm):not(.pic):not(.x):not([data-pt]),.phone form button{box-shadow:0 5px 0 #3a061055;transition:transform .08s,box-shadow .08s}
+.tv button:not(.door):not(.nm):not(.pic):not(.x):not([data-pt]):active,.phone form button:active{transform:translateY(5px);box-shadow:none}
+.door,.how,.stage,.cap,.vote>div,.board li,.medal{border:4px solid var(--ink)}
+.door,.how{box-shadow:0 10px 0 var(--ink)}.door:nth-child(odd){transform:rotate(-.6deg)}.door:nth-child(even){transform:rotate(.6deg)}.door:hover{transform:translateY(-8px) rotate(0)}
+.how{transform:rotate(-1deg)}.stage{box-shadow:inset 0 10px 0 #0003}
+.cap{position:relative;display:flex;align-items:center;justify-content:center;gap:.35em;box-shadow:0 8px 0 var(--ink)}.cap .face{width:2.6em;height:2.6em;margin:-1.3em 0 -.15em;animation:wiggle .7s ease-in-out infinite alternate}
+.vote .face{width:2.2em;height:2.2em;margin:-.5em 0}
+/* arriving, and being told the answer */
+.enter .stage>*,.enter .bar h2{animation:pop .55s cubic-bezier(.2,1.6,.4,1) backwards}.enter .stage canvas{animation:none}
+.told .cap{animation:stamp .45s cubic-bezier(.2,1.5,.4,1) backwards}.told .vote .ok{animation:pop .5s .25s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes pop{from{transform:scale(.5) rotate(-4deg);opacity:0}}
+@keyframes stamp{from{transform:scale(2.4) rotate(-9deg);opacity:0}}
+@keyframes wiggle{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-6%)}}
+@keyframes bob{50%{transform:translateY(-9%) rotate(3deg)}}
+/* waiting room */
+[data-view=lobby] .who{justify-content:space-between}
+.crowd{list-style:none;margin:0;padding:1.6em 0 0;display:flex;flex-wrap:wrap;gap:1.2em 1em;justify-content:center;align-content:center;flex:1}
+.crowd li{position:relative;display:flex;flex-direction:column;align-items:center;width:clamp(92px,8.6vw,190px);font-weight:800;text-align:center}
+.crowd .face{width:100%;height:auto;aspect-ratio:1;animation:bob 1.6s calc(var(--i)*-.37s) ease-in-out infinite;transform-origin:50% 100%}
+.crowd span{background:var(--snow);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:0 .6em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.crowd .pic{all:unset;cursor:pointer;width:100%}.crowd .pic:focus-visible{outline:4px solid var(--sun)}
+.crowd .x{position:absolute;right:-6px;top:0;min-height:36px;width:36px;padding:0;background:var(--deep);color:var(--snow);opacity:0}.crowd li:hover .x,.crowd .x:focus-visible{opacity:1}@media(hover:none){.crowd .x{opacity:.7}}
+.crowd .hop{animation:hopin .8s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes hopin{from{transform:translateY(-70vh) rotate(-40deg)}60%{transform:translateY(0) scaleY(.7)}}
+.crowd .ghost{opacity:.28;width:clamp(64px,6vw,130px)}
+.hills{position:fixed;left:0;right:0;bottom:0;width:100%;height:20vh;z-index:-1}
+.flakes{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}.flakes i{position:absolute;top:-20px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+/* title card */
+.intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.6vh,34px);text-align:center}
+.medal{width:min(46vh,40vw,560px);aspect-ratio:3/2;border-radius:32px;overflow:hidden;position:relative;box-shadow:0 14px 0 var(--ink);transform:rotate(-3deg)}.medal svg,.medal canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.enter .medal{animation:spinin .9s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes spinin{from{transform:rotate(-200deg) scale(0)}}
+.intro h2{font-size:clamp(48px,9vw,190px);text-shadow:0 .06em 0 var(--ink)}.intro h2 span{display:inline-block}.enter .intro h2 span{animation:drop .6s calc(.45s + var(--i)*.13s) cubic-bezier(.2,1.6,.4,1) backwards}@keyframes drop{from{transform:translateY(-60vh) rotate(12deg)}}
+.intro p{font-size:clamp(20px,2.3vw,46px);font-weight:600;max-width:34em;text-wrap:balance}.enter .intro p{animation:pop .5s 1.1s backwards}
+/* scores */
+.pl{position:relative;overflow:visible;border:3px solid var(--ink)}.pl .nm{display:flex;align-items:center;gap:.4em;overflow:visible}.pl .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .nm .face{width:2.4em;height:2.4em;margin:-1em 0 -.3em}.pl .nm kbd{margin:0}
+.pl.who1 .face{animation:wiggle .4s ease-in-out infinite alternate}.pop{animation:beat .17s}@keyframes beat{50%{transform:scale(1.6)}}
+.plus{position:absolute;right:58px;top:-10px;font:400 2.2em Shrikhand,serif;color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke;animation:rise2 1.4s ease-out forwards;pointer-events:none}@keyframes rise2{to{transform:translateY(-110px);opacity:0}}
+/* leaderboards */
+.board li{overflow:visible}.board li>i{border-radius:12px}.board .face{width:2.7em;height:2.7em;margin:-.7em 0 -.1em}.board .top .face{animation:wiggle .6s ease-in-out infinite alternate}
+.board b{background:none!important}.enter .board:not(.final) li{animation:slide .45s var(--d) backwards ease-out}@keyframes slide{from{transform:translateX(-110vw)}}
+.board.final li{animation:rise .6s var(--d) backwards cubic-bezier(.2,1.5,.4,1)}.board.final .top{font-size:1.75em}
+.enter .bar h2.big,.bar h2.big{animation:stamp .5s var(--d) backwards cubic-bezier(.2,1.5,.4,1);text-shadow:0 .06em 0 var(--ink)}
+/* phone */
+.phone{position:relative}#cast{display:flex;justify-content:center;gap:6px;margin-bottom:-14px}#cast .face{width:88px;height:88px}#cast .face:nth-child(2){width:104px;height:104px;margin-top:-16px}.phone form h1{text-align:center;text-shadow:0 4px 0 var(--deep)}
+#face .face{width:52px;height:52px}#face{font-style:normal}
+#buzz{border:5px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#buzz .face{width:min(52vw,34vh);height:auto;aspect-ratio:1;animation:bob 1.8s ease-in-out infinite;transform-origin:50% 100%}#buzz span{max-width:100%}
+#buzz.live{box-shadow:0 14px 0 var(--ink);margin-bottom:14px;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}#buzz.live:active{transform:translateY(14px);box-shadow:none}
+#buzz.mine .face{animation:wiggle .5s ease-in-out infinite alternate}#buzz.small{flex:none;font-size:34px;padding:10px;flex-direction:row}#buzz.small .face{width:84px}
+#pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1;align-content:start}#pick button{border-radius:20px;border:4px solid var(--ink);padding:10px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--pink);font-size:14px;line-height:1.15}#pick .face{width:68px;height:68px}#pick button[aria-pressed=true]{background:var(--sun)}#pick button:disabled{opacity:.3}
+#vote button,#txt{border:5px solid var(--ink)}#vote button[aria-pressed=true]{box-shadow:none}
+@media (prefers-reduced-motion:reduce){.flakes{display:none}}
+.top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pick{gap:8px}#pick button{padding:6px 4px 4px}#pick .face{width:60px;height:60px}
+.crowd li{width:clamp(100px,11.5vw,250px)}.crowd:has(li:nth-child(7)) li{width:clamp(88px,8.4vw,180px)}

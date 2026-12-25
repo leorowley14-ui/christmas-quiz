@@ -1,12 +1,12 @@
 (async () => {
 const $ = s => document.querySelector(s), MAX = 12, WAIT = 300;
 const GAMES = {
-  pic: { name: 'Picture reveal', type: 'buzz', one: 'Picture', about: 'The picture sharpens bit by bit. Buzz early for 3 points, late for 1.' },
-  titles: { name: 'Lost in translation', type: 'write', one: 'Title', about: 'Films and songs with every word swapped. Type the real title.' },
-  mus: { name: 'Name that tune', type: 'buzz', one: 'Tune', about: 'Buzz within 5 seconds of music for 3 points.' },
-  humbug: { name: 'Humbug!', type: 'vote', one: 'Tradition', about: 'A strange Christmas tradition. Is it real, or did we make it up?' },
-  years: { name: 'What year was it?', type: 'year', one: 'Year', about: 'The news, the Christmas number one and a film. Closest guess wins.' },
-  plots: { name: 'Terribly described films', type: 'write', one: 'Film', about: 'The plot is true but no help at all. Type the film.' },
+  pic: { name: 'Picture reveal', type: 'buzz', one: 'Picture', how: 'Watch the picture sharpen. Buzz the moment you know it: 3 points early, 1 point late.', about: 'The picture sharpens bit by bit. Buzz early for 3 points, late for 1.' },
+  titles: { name: 'Lost in translation', type: 'write', one: 'Title', how: 'Every word has been swapped for another. Type the real title on your phone.', about: 'Films and songs with every word swapped. Type the real title.' },
+  mus: { name: 'Name that tune', type: 'buzz', one: 'Tune', how: 'Listen, then buzz. Name it in the first 5 seconds for 3 points.', about: 'Buzz within 5 seconds of music for 3 points.' },
+  humbug: { name: 'Humbug!', type: 'vote', one: 'Tradition', how: 'Is this Christmas tradition real, or did we make it up? Vote on your phone.', about: 'A strange Christmas tradition. Is it real, or did we make it up?' },
+  years: { name: 'What year was it?', type: 'year', one: 'Year', how: 'Three clues, one year. The closest guess gets 2 points, or 3 if it’s spot on.', about: 'The news, the Christmas number one and a film. Closest guess wins.' },
+  plots: { name: 'Terribly described films', type: 'write', one: 'Film', how: 'The plot is true, but no help at all. Type the film on your phone.', about: 'The plot is true but no help at all. Type the film.' },
 };
 const OWN = 'Play your own music';
 
@@ -54,6 +54,8 @@ const pts = n => `${n} ${n === 1 ? 'point' : 'points'}`;
 const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const snap = () => { undo.push(JSON.stringify(G.players.map(p => [p.pub, p.score, p.by]))); if (undo.length > 40) undo.shift(); };
 function give(pub, d, key = G.view === 'game' ? G.game : 'extra') { const p = find(pub); if (!p) return; d = Math.max(-p.score, d); p.score += d; (p.by ??= {})[key] = (p.by[key] || 0) + d; }
+const free = () => Object.keys(CAST).filter(a => !G.players.some(p => p.av === a));
+function dress(p, want) { const f = free(); if (CAST[want] && (f.includes(want) || p.av === want)) p.av = want; else if (!CAST[p.av]) p.av = f[Math.random() * f.length | 0] || 'sprout'; }
 function unique(n) { n = String(n || 'Player').trim().slice(0, 16) || 'Player'; let k = n, i = 2; while (G.players.some(p => p.name.toLowerCase() === k.toLowerCase())) k = `${n} ${i++}`; return k; }
 
 /* ---------- typed answers: forgiving about spelling, case and small words ---------- */
@@ -78,25 +80,28 @@ function right(given, answer) {
 /* ---------- talking to the phones ---------- */
 function screen() {
   if (G.view === 'final') return { k: 'final' };
-  if (G.view !== 'game') return { k: 'wait', t: G.view === 'lobby' ? 'You’re in!' : 'Get ready', h: G.view === 'lobby' ? 'Watch the TV' : 'The host is choosing a game' };
+  if (G.view === 'intro') return { k: 'wait', th: G.game, t: GAMES[G.game].name, h: GAMES[G.game].how };
+  if (G.view === 'lobby') return { k: 'lobby' };
+  if (G.view !== 'game') return { k: 'wait', t: 'Get ready', h: 'The host is choosing a game' };
   const it = item(), k = kind(), done = G.phase === 'done';
-  return { k, phase: G.phase, h: `${GAMES[G.game].name}, ${G.i + 1} of ${list().length}`, c: k === 'write' || k === 'vote' ? it.c : '', a: done ? it.a : '' };
+  return { k, th: G.game, phase: G.phase, h: `${GAMES[G.game].name}, ${G.i + 1} of ${list().length}`, c: k === 'write' || k === 'vote' ? it.c : '', a: done ? it.a : '' };
 }
 function push() {
   v = Math.max(v + 1, Date.now());
   net?.send({ t: 's', v, q: G.q, who: G.who, out: G.out, age: G.phase === 'open' ? Math.round(performance.now() - openAt) : 0, ui: screen(),
-    players: G.players.map(p => ({ pub: p.pub, name: p.name, score: p.score, n: G.ans[p.pub]?.n || 0, got: G.phase === 'done' ? G.got[p.pub] || 0 : 0, place: place(p) })) });
+    players: G.players.map(p => ({ pub: p.pub, av: p.av, name: p.name, score: p.score, n: G.ans[p.pub]?.n || 0, got: G.phase === 'done' ? G.got[p.pub] || 0 : 0, place: place(p) })) });
 }
 function update() { save(); push(); draw(); }
 function hear(m) {
   if (typeof m.pub !== 'string' || typeof m.id !== 'string') return;
   let p = find(m.pub);
   if (m.t === 'hi') {
-    if (!p) { if (G.players.length >= MAX) return push(); p = { pub: m.pub.slice(0, 20), id: m.id, name: unique(m.name), score: 0, by: {} }; G.players.push(p); beep(660, .12); }
+    if (!p) { if (G.players.length >= MAX) return push(); p = { pub: m.pub.slice(0, 20), id: m.id, name: unique(m.name), score: 0, by: {} }; dress(p, m.av); G.players.push(p); hop = p.pub; beep(660, .12); setTimeout(() => beep(880, .15), 110); }
     else if (p.id !== m.id) return;
     p.seen = Date.now(); return update();
   }
   if (!p || p.id !== m.id) return push(); // unknown phone: the list tells it so
+  if (m.t === 'av') { if (G.view === 'lobby' && m.av !== p.av) { dress(p, m.av); if (p.av === m.av) { hop = p.pub; beep(780, .1); } return update(); } return; }
   const back = !here(p); p.seen = Date.now(); if (back) { push(); draw(); }
   if (G.view !== 'game' || G.phase !== 'open' || m.q !== G.q) return;
   if (m.t === 'buzz' && kind() === 'buzz' && !G.out.includes(p.pub) && !buzzes.some(b => b.pub === p.pub)) take(p.pub, Number(m.el));
@@ -180,6 +185,8 @@ function showAnswer() {
   update();
 }
 const act = {
+  begin() { G.view = 'game'; load(0); },
+  music() { P.tunes = P.tunes === false; savePrefs(); lobbyMusic(); draw(); },
   lobby() { halt(); if (G.phase === 'buzzed') G.phase = 'done'; G.view = 'lobby'; update(); },
   home() { halt(); clearPick(); G.view = 'home'; G.q++; update(); },
   setup() { halt(); openSetup(); },
@@ -189,12 +196,12 @@ const act = {
   yes() { snap(); const n = G.worth, p = find(G.who); give(G.who, n); G.got = { [G.who]: n }; G.phase = 'done'; if (p && G.el != null && (!G.best || G.el < G.best.el)) G.best = { el: G.el, name: p.name }; chime(true); update(); },
   no() { G.out.push(G.who); chime(false); if (G.players.every(p => G.out.includes(p.pub))) return showAnswer(); openBuzz(!item().ext && prog < 1); },
   cancel() { openBuzz(false); },
-  next() { if (G.i + 1 < list().length) return load(G.i + 1); halt(); G.played[G.game] = 1; G.view = 'board'; G.q++; update(); },
+  next() { if (G.i + 1 < list().length) return load(G.i + 1); halt(); G.played[G.game] = 1; G.view = 'board'; G.q++; update(); swoosh(); },
   prev() { if (G.i) load(G.i - 1); },
   shuffle() { const ids = list().map(m => m.id), set = new Set(ids); for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[ids[i], ids[j]] = [ids[j], ids[i]]; } P.order = [...P.order.filter(x => !set.has(x)), ...ids]; savePrefs(); load(0); say2('Shuffled'); },
-  finish() { ask('Finish the quiz?', '<p>This shows the final leaderboard on the TV and everyone’s place on their phone. You can still go back.</p>', 'Show the leaderboard', () => { halt(); G.view = 'final'; G.q++; shown = ''; update(); fanfare(); }); },
+  finish() { ask('Finish the quiz?', '<p>This shows the final leaderboard on the TV and everyone’s place on their phone. You can still go back.</p>', 'Show the leaderboard', () => { halt(); G.view = 'final'; G.q++; shown = ''; update(); drums(); }); },
   undo() { const u = undo.pop(); if (u) { JSON.parse(u).forEach(([pub, s, by]) => { const p = find(pub); if (p) { p.score = s; p.by = by; } }); if (G.phase === 'done') G.got = {}; update(); } },
-  add() { ask('Add someone without a phone', '<label>Name <input id="nm" maxlength="16" required></label>', 'Add', () => { const n = $('#nm').value; if (G.players.length < MAX && n.trim()) G.players.push({ pub: Net.randomId().slice(0, 10), id: Net.randomId(), name: unique(n), score: 0, by: {}, manual: true }); update(); }); },
+  add() { ask('Add someone without a phone', '<label>Name <input id="nm" maxlength="16" required></label>', 'Add', () => { const n = $('#nm').value; if (G.players.length < MAX && n.trim()) { const p = { pub: Net.randomId().slice(0, 10), id: Net.randomId(), name: unique(n), score: 0, by: {}, manual: true }; dress(p); G.players.push(p); hop = p.pub; } update(); }); },
   again() { ask('Play again with the same people?', '<p>Everyone stays in the room and all scores go back to 0.</p>', 'Reset and play', () => { G.players.forEach(p => { p.score = 0; p.by = {}; }); undo = []; G.played = {}; G.best = null; G.view = 'home'; G.q++; update(); }); },
   fresh() { ask('Start a new quiz?', '<p>This clears the players and scores, and makes a new room code. Everyone will need to join again.</p>', 'Start again', () => { const old = net; halt(); G.players = []; push(); G = blank(); undo = []; setTimeout(() => old?.close(), 800); net = null; save(); connect(); draw(); }); },
   picture: savePicture,
@@ -208,33 +215,52 @@ function ask(title, body, ok, done) {
 let flash = '', flashT; function say2(t) { flash = t; clearTimeout(flashT); flashT = setTimeout(() => { flash = ''; draw(); }, 3500); draw(); }
 
 /* ---------- drawing the TV ---------- */
-let shown = ''; const santa = new Image(); santa.onload = () => { if ($('#dc')) paintDoor(santa); }; santa.src = SANTA;
+let shown = '', footShown = '', scene = '', hop = ''; const was = {};
+const santa = new Image(); santa.onload = () => { if ($('#dc')) paintDoor(santa); }; santa.src = SANTA;
 const btn = (a, l, k = '', c = 'go', off = false) => `<button class="${c}" data-a="${a}" ${off ? 'disabled' : ''}>${l}${k ? `<kbd>${k}</kbd>` : ''}</button>`;
 function draw() {
+  const themed = ['game', 'intro', 'board'].includes(G.view); wear(themed ? G.game : ''); document.body.dataset.view = G.view;
   $('#net').textContent = !up ? 'Reconnecting…' : flash || (G.view === 'lobby' ? '' : `Room ${G.code}`);
   $('#undo').disabled = !undo.length; $('#bHome').hidden = !G.players.length || G.view === 'home'; $('#bLobby').hidden = G.view === 'lobby';
-  const html = { lobby: vLobby, home: vHome, game: vGame, board: () => vBoard(false), final: () => vBoard(true) }[G.view]();
+  const html = { lobby: vLobby, home: vHome, intro: vIntro, game: vGame, board: () => vBoard(false), final: () => vBoard(true) }[G.view]();
   if (html !== shown) {
-    const f = document.activeElement?.id, c = f && document.activeElement.selectionStart; $('#main').innerHTML = html; shown = html;
-    if (f && $('#main').querySelector('#' + CSS.escape(f))) { const e = $('#' + CSS.escape(f)); e.focus(); try { e.setSelectionRange(c, c); } catch { /* not text */ } }
+    const m = $('#main'), f = document.activeElement?.id, c = f && document.activeElement.selectionStart; m.innerHTML = html; shown = html;
+    /* new screens bounce in; small changes to the same screen do not */
+    const now = [G.view, G.game, G.set, G.view === 'game' ? G.i : ''].join('|'); m.classList.toggle('enter', now !== scene); m.classList.toggle('told', now + G.phase !== scene + m.dataset.phase && G.phase === 'done'); scene = now; m.dataset.phase = G.phase;
+    if (f && m.querySelector('#' + CSS.escape(f))) { const e = $('#' + CSS.escape(f)); e.focus(); try { e.setSelectionRange(c, c); } catch { /* not text */ } }
   }
-  if ($('#dc') && santa.complete) paintDoor(santa); paint(); live(); foot();
+  hop = ''; if ($('#dc') && santa.complete) paintDoor(santa); paint(); live(); foot(); lobbyMusic();
 }
 function foot() {
-  const buzz = G.view === 'game' && kind() === 'buzz';
-  $('#foot').hidden = !G.players.length || G.view === 'final' || G.view === 'board';
-  $('#foot').innerHTML = G.players.map((p, i) => `<div class="pl ${buzz && G.out.includes(p.pub) || !here(p) ? 'out' : ''} ${buzz && G.who === p.pub ? 'who1' : ''}"><button class="nm" data-buzz="${p.pub}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${esc(p.name)}</button><button data-pt="-1" data-p="${p.pub}" aria-label="Take a point from ${esc(p.name)}">−</button><output>${p.score}</output><button data-pt="1" data-p="${p.pub}" aria-label="Give ${esc(p.name)} a point">+</button></div>`).join('');
+  const buzz = G.view === 'game' && kind() === 'buzz', f = $('#foot');
+  f.hidden = !G.players.length || ['final', 'board', 'intro', 'lobby'].includes(G.view);
+  const html = G.players.map((p, i) => `<div class="pl ${buzz && G.out.includes(p.pub) || !here(p) ? 'out' : ''} ${buzz && G.who === p.pub ? 'who1' : ''}"><button class="nm" data-buzz="${p.pub}">${face(p.av)}<span>${esc(p.name)}</span>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button><button data-pt="-1" data-p="${p.pub}" aria-label="Take a point from ${esc(p.name)}">−</button><output id="sc${p.pub}">${p.score}</output><button data-pt="1" data-p="${p.pub}" aria-label="Give ${esc(p.name)} a point">+</button></div>`).join('');
+  if (html !== footShown) { f.innerHTML = html; footShown = html; }
+  G.players.forEach(p => { const o = $('#sc' + CSS.escape(p.pub)), from = was[p.pub]; was[p.pub] = p.score; if (o && from != null && from !== p.score && !f.hidden) countUp(o, from, p.score); });
+}
+/* scores tick up one at a time, with a small +2 floating off */
+function countUp(o, from, to) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const d = Math.sign(to - from), n = Math.abs(to - from); if (n > 3) return;
+  let x = from; o.textContent = x; const t = setInterval(() => { if (!o.isConnected) return clearInterval(t); x += d; o.textContent = x; o.classList.remove('pop'); o.getBoundingClientRect(); o.classList.add('pop'); if (x === to) clearInterval(t); }, 170);
+  const plus = document.createElement('i'); plus.className = 'plus'; plus.textContent = (d > 0 ? '+' : '−') + n; o.parentNode.append(plus); setTimeout(() => plus.remove(), 1400);
 }
 let qrFor = '', qrSvg = '';
 function vLobby() {
   const n = G.players.length, link = new URL('./#' + G.code, location.href.split('#')[0].split('?')[0]).href, addr = new URL('./', location.href).href.replace(/^https?:\/\/|\/$/g, '');
   if (qrFor !== link) { const qr = qrcode(0, 'M'); qr.addData(link); qr.make(); qrSvg = qr.createSvgTag({ scalable: true, margin: 2 }); qrFor = link; }
   return `<div class="lobby"><div class="how"><h2>Scan to join</h2><div class="qr">${qrSvg}</div><p>or go to <span class="addr">${esc(addr)}</span> and enter</p><p class="code">${G.code}</p></div>
-<div class="who"><h2>${n ? `${n} ${n > 1 ? 'players' : 'player'} in` : 'Waiting for players…'}</h2><ul class="names">${G.players.map(p => `<li class="${here(p) ? '' : 'off'}">${esc(p.name)}${here(p) ? '' : ' (away)'}<button data-rm="${p.pub}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('')}</ul>
-<div class="row">${btn('add', 'Add someone without a phone', '', '', n >= MAX)}${btn('fresh', 'New quiz', '', 'dim')}${btn('home', 'Choose a game', '', 'go', !n)}</div></div></div>`;
+<div class="who"><h2>${n ? `${n} ${n > 1 ? 'players' : 'player'} in!` : 'Who’s playing?'}</h2><ul class="crowd">${G.players.map((p, i) => `<li class="${here(p) ? '' : 'off'} ${hop === p.pub ? 'hop' : ''}" style="--i:${i}"><button class="pic" data-cycle="${p.pub}" aria-label="Change ${esc(p.name)}'s character">${face(p.av)}</button><span>${esc(p.name)}</span>${here(p) ? '' : '<small>away</small>'}<button class="x" data-rm="${p.pub}" aria-label="Remove ${esc(p.name)}">✕</button></li>`).join('') || Object.keys(CAST).slice(0, 5).map((a, i) => `<li class="ghost" style="--i:${i}">${face(a)}</li>`).join('')}</ul>
+<div class="row">${btn('add', 'Add someone without a phone', '', '', n >= MAX)}${btn('music', P.tunes === false ? 'Carols are off' : 'Carols are on', '', 'dim')}${btn('fresh', 'New quiz', '', 'dim')}${btn('home', 'Choose a game', '', 'go', !n)}</div></div></div>${SNOW}${HILLS}`;
+}
+const SNOW = `<div class="flakes" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<i style="left:${i * 37 % 100}%;--s:${6 + i * 7 % 11}px;animation-delay:-${i * 53 % 140 / 10}s;animation-duration:${9 + i % 7}s"></i>`).join('')}</div>`;
+const HILLS = '<svg class="hills" viewBox="0 0 1600 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150Q260 30 560 130T1130 110T1600 140V260H0Z" fill="#ffc9d6" opacity=".55"/><path d="M0 200Q300 90 700 185T1600 170V260H0Z" fill="#fff8f6"/></svg>';
+const PICS = { titles: BOOK, mus: NOTES, humbug: SWEET, years: DATE, plots: TICKET };
+function vIntro() {
+  const g = GAMES[G.game];
+  return `<div class="intro"><div class="medal">${G.game === 'pic' ? '<canvas id="dc"></canvas>' : PICS[G.game]}</div><h2>${g.name.split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</h2><p>${esc(g.how)}</p><div class="row">${btn('home', 'Back', '', 'dim')}${btn('begin', 'Let’s play', 'Space')}</div></div>`;
 }
 function vHome() {
-  const pics = { pic: '<canvas id="dc"></canvas>', titles: BOOK, mus: NOTES, humbug: SWEET, years: DATE, plots: TICKET };
+  const pics = { pic: '<canvas id="dc"></canvas>', ...PICS };
   return `<div class="doors">${Object.entries(GAMES).map(([g, x]) => `<button class="door" data-game="${g}"><span class="art">${pics[g]}</span><span class="txt"><h2>${x.name}${G.played[g] ? ' <small>Played</small>' : ''}</h2><p>${x.about}</p></span></button>`).join('')}</div><div class="row">${btn('finish', 'Finish the quiz')}</div>`;
 }
 function vGame() {
@@ -247,7 +273,7 @@ ${G.game === 'pic' ? `<label>Reveal over <select id="secs">${[20, 40, 60, 90].ma
     const pic = G.game === 'pic', ready = ph === 'ready';
     const stage = ready ? `<p>${pic ? 'Eyes on the screen' : it.ext ? 'Start the song, then press Space' : 'Ears at the ready'}</p>` : pic ? '<canvas id="cv"></canvas>' : `<div class="bells ${(it.src || it.ext) && run ? 'all' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7].map(bell).join('')}</div>`;
     return `${head}<div class="stage">${stage}${ph === 'open' || ph === 'buzzed' ? '<span class="worth" id="worth"></span>' : ''}</div>
-${ph === 'done' ? `<div class="cap">${esc(it.a)}${w ? ` – ${pts(G.got[G.who] || 0)} to ${esc(w)}!` : ''}</div>` : ph === 'buzzed' ? `<div class="cap green">${esc(w || '')}?</div>` : pic ? '<div class="prog"><i id="pb"></i></div>' : ''}
+${ph === 'done' ? `<div class="cap">${w ? face(find(G.who).av) : ''}${esc(it.a)}${w ? ` – ${pts(G.got[G.who] || 0)} to ${esc(w)}!` : ''}</div>` : ph === 'buzzed' ? `<div class="cap green">${face(find(G.who)?.av)}${esc(w || '')}!</div>` : pic ? '<div class="prog"><i id="pb"></i></div>' : ''}
 <div class="row">${ph === 'buzzed' ? btn('yes', 'Right', 'Y', 'yes') + btn('no', 'Wrong', 'X', 'dim') + btn('cancel', 'Not them', 'Esc', '')
   : back + (ready ? btn('go', 'Start', 'Space') : ph === 'open' ? btn('toggle', run ? 'Pause' : 'Carry on', 'Space') : '') + (ph === 'open' ? btn('answer', 'Show answer', 'R', '') : '') + btn('next', nextL, 'N', ph === 'done' ? 'go' : '')}</div>
 ${ph === 'open' && it.ext ? `<p class="tip">${run ? 'Someone buzzed? Pause the song, then mark it here.' : 'Play the song again, then press Space.'}</p>` : ''}`;
@@ -257,10 +283,10 @@ ${ph === 'open' && it.ext ? `<p class="tip">${run ? 'Someone buzzed? Pause the s
   const cap = k === 'vote' ? `${it.a === 'Real' ? 'Real!' : 'Humbug!'} ${it.why}` : k === 'year' ? `${it.a}${got.length ? ` – ${and(got)} ${Object.values(G.got)[0] === 3 ? (got.length > 1 ? 'are' : 'is') + ' spot on!' : (got.length > 1 ? 'were' : 'was') + ' closest!'}` : ''}` : it.a;
   const chip = p => {
     const a = G.ans[p.pub]?.v;
-    if (done) return `<div class="${G.got[p.pub] ? 'ok' : ''}"><span>${esc(p.name)}</span><em>${a ? esc(a) : 'No answer'}</em>${k === 'write' ? `<button data-mark="${p.pub}">${G.got[p.pub] ? 'Mark wrong' : 'Mark right'}</button>` : G.got[p.pub] ? `<b>+${G.got[p.pub]}</b>` : ''}</div>`;
-    if (p.manual && k === 'vote') return `<div><span>${esc(p.name)}</span>${['Real', 'Humbug'].map(x => `<button data-vote="${x}" data-p="${p.pub}" aria-pressed="${a === x}">${x}</button>`).join('')}</div>`;
-    if (p.manual && k === 'year') return `<div><span>${esc(p.name)}</span><input id="yr${p.pub}" data-yr="${p.pub}" inputmode="numeric" maxlength="4" placeholder="Year" value="${esc(a || '')}" aria-label="${esc(p.name)}'s guess"></div>`;
-    return `<div class="${a ? 'in' : ''}"><span>${esc(p.name)}</span><em>${a ? 'Answered' : p.manual ? 'Mark after the answer' : 'Thinking…'}</em></div>`;
+    if (done) return `<div class="${G.got[p.pub] ? 'ok' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? esc(a) : 'No answer'}</em>${k === 'write' ? `<button data-mark="${p.pub}">${G.got[p.pub] ? 'Mark wrong' : 'Mark right'}</button>` : G.got[p.pub] ? `<b>+${G.got[p.pub]}</b>` : ''}</div>`;
+    if (p.manual && k === 'vote') return `<div>${face(p.av)}<span>${esc(p.name)}</span>${['Real', 'Humbug'].map(x => `<button data-vote="${x}" data-p="${p.pub}" aria-pressed="${a === x}">${x}</button>`).join('')}</div>`;
+    if (p.manual && k === 'year') return `<div>${face(p.av)}<span>${esc(p.name)}</span><input id="yr${p.pub}" data-yr="${p.pub}" inputmode="numeric" maxlength="4" placeholder="Year" value="${esc(a || '')}" aria-label="${esc(p.name)}'s guess"></div>`;
+    return `<div class="${a ? 'in' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? 'Answered' : p.manual ? 'Mark after the answer' : 'Thinking…'}</em></div>`;
   };
   return `${head}<div class="stage low">${stage}</div>${done ? `<div class="cap">${esc(cap)}</div>` : ''}<div class="vote">${G.players.map(chip).join('')}</div>
 <div class="row">${back}${done ? btn('next', nextL, 'Space') : btn('answer', 'Show answer', 'Space') + btn('next', nextL, 'N', '')}</div>`;
@@ -269,17 +295,18 @@ const breakdown = p => Object.entries(p.by || {}).filter(([, n]) => n).map(([g, 
 function vBoard(final) {
   const r = ranked(), top = r[0]?.score || 0, w = r.filter(p => p.score === top).map(p => p.name);
   const title = !top ? 'No points yet' : final ? (w.length > 1 ? `${and(w)} share the crown!` : `${w[0]} wins the quiz!`) : `After ${GAMES[G.game]?.name || 'that round'}`;
-  return `<div class="bar"><h2 class="${final ? 'big' : ''}">${esc(title)}</h2></div>
-<ol class="board ${final ? 'final' : ''}">${r.map((p, i) => `<li class="${top && p.score === top ? 'top' : ''}" style="--d:${(r.length - 1 - i) * .6}s"><b>${ordinal(place(p))}</b><span>${esc(p.name)}<small>${esc(breakdown(p))}</small></span><i style="width:${top ? p.score / top * 100 : 0}%"></i><output>${p.score}</output></li>`).join('')}</ol>
+  return `<div class="bar"><h2 class="${final ? 'big' : ''}" style="--d:${final ? r.length * .8 + .3 : 0}s">${esc(title)}</h2></div>
+<ol class="board ${final ? 'final' : ''}">${r.map((p, i) => `<li class="${top && p.score === top ? 'top' : ''}" style="--d:${(r.length - 1 - i) * (final ? .8 : .12) + (final ? .3 : 0)}s"><b>${ordinal(place(p))}</b>${face(p.av)}<span>${esc(p.name)}<small>${esc(breakdown(p))}</small></span><i style="width:${top ? p.score / top * 100 : 0}%"></i><output>${p.score}</output></li>`).join('')}</ol>
 ${final && G.best ? `<p class="tip">Fastest correct buzz: ${esc(G.best.name)}, ${(G.best.el / 1000).toFixed(1)} seconds</p>` : ''}
-<div class="row">${final ? btn('home', 'Back to the games', '', 'dim') + btn('again', 'Play again', '', '') + btn('picture', 'Save as a picture') : btn('home', 'Choose a game') + btn('finish', 'Finish the quiz', '', '')}</div>${final && top ? `<div class="snow" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="left:${i * 37 % 100}%;animation-delay:${(i * 53 % 60) / 10}s;animation-duration:${5 + i % 5}s;background:${['#ffd23f', '#ffc9d6', '#fff8f6', '#37b98a'][i % 4]}"></i>`).join('')}</div>` : ''}`;
+<div class="row">${final ? btn('home', 'Back to the games', '', 'dim') + btn('again', 'Play again', '', '') + btn('picture', 'Save as a picture') : btn('home', 'Choose a game') + btn('finish', 'Finish the quiz', '', '')}</div>${final && top ? `<div class="snow" style="--d:${r.length * .8 + .3}s" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="left:${i * 37 % 100}%;animation-delay:${r.length * .8 + .3 + (i * 53 % 60) / 10}s;animation-duration:${5 + i % 5}s;background:${['#ffd23f', '#ffc9d6', '#fff8f6', '#37b98a'][i % 4]}"></i>`).join('')}</div>` : ''}`;
 }
-function savePicture() {
+async function savePicture() {
   const r = ranked(), W = 1200, H = 250 + r.length * 104 + 60, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const fit = (t, w) => { while (x.measureText(t).width > w && t.length > 2) t = t.slice(0, -2) + '…'; return t; };
+  const faces = await Promise.all(r.map(p => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = faceUrl(p.av); })));
   x.fillStyle = '#c4122f'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff8f6'; x.textAlign = 'center'; x.font = '72px Shrikhand, Georgia, serif'; x.fillText('Christmas quiz night', W / 2, 110);
   x.font = '600 32px Outfit, sans-serif'; x.fillStyle = '#ffc9d6'; x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 170);
-  r.forEach((p, i) => { const y = 220 + i * 104; x.fillStyle = p.score && place(p) === 1 ? '#ffd23f' : '#fff8f6'; x.beginPath(); x.roundRect(80, y, W - 160, 88, 22); x.fill(); x.fillStyle = '#c4122f'; x.textAlign = 'left'; x.font = '44px Shrikhand, Georgia, serif'; x.fillText(ordinal(place(p)), 110, y + 60); x.fillStyle = '#3a0610'; x.font = '600 42px Outfit, sans-serif'; x.fillText(fit(p.name, 640), 250, y + 58); x.textAlign = 'right'; x.font = '50px Shrikhand, Georgia, serif'; x.fillText(p.score, W - 115, y + 62); });
+  r.forEach((p, i) => { const y = 220 + i * 104; x.fillStyle = p.score && place(p) === 1 ? '#ffd23f' : '#fff8f6'; x.beginPath(); x.roundRect(80, y, W - 160, 88, 22); x.fill(); x.fillStyle = '#c4122f'; x.textAlign = 'left'; x.font = '44px Shrikhand, Georgia, serif'; x.fillText(ordinal(place(p)), 110, y + 60); x.fillStyle = '#3a0610'; x.font = '600 42px Outfit, sans-serif'; if (faces[i]) x.drawImage(faces[i], 232, y + 2, 84, 84); x.fillText(fit(p.name, 560), 336, y + 58); x.textAlign = 'right'; x.font = '50px Shrikhand, Georgia, serif'; x.fillText(p.score, W - 115, y + 62); });
   c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Christmas quiz leaderboard.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
 }
 
@@ -288,6 +315,18 @@ let ac; const ctx = () => { ac ??= new AudioContext(); ac.resume(); return ac; }
 function tone(f, d, vol = .3) { try { const c = ctx(), t = c.currentTime;[[1, vol, 'triangle'], [2, vol * .35, 'sine'], [4.02, vol * .12, 'sine'], [.5, vol * .3, 'sine']].forEach(([m, g, w], i) => { const o = c.createOscillator(), a = c.createGain(), L = i === 2 ? .25 : d + .35; o.type = w; o.frequency.value = f * m; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .012); a.gain.exponentialRampToValueAtTime(.001, t + L); o.connect(a).connect(c.destination); o.start(t); o.stop(t + L); }); } catch { /* sound is a bonus */ } }
 const beep = (f, d) => tone(f, d, .22);
 const chime = ok => (ok ? [523, 659, 784, 1047] : [196, 155]).forEach((f, i) => setTimeout(() => tone(f, ok ? .25 : .4, .25), i * (ok ? 90 : 200)));
+const swoosh = () => [392, 523, 659, 988].forEach((f, i) => setTimeout(() => tone(f, .16, .2), i * 70));
+function hit(at, vol, len = .09, cut = 900) { const c = ctx(), n = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; n.buffer = b; f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = vol; n.connect(f).connect(g).connect(c.destination); n.start(c.currentTime + at); }
+/* drum roll while the places appear, then a crash and a fanfare for the winner */
+function drums() { try { const end = G.players.length * .8 + .3; for (let t = 0; t < end; t += .055) hit(t, .15 + .4 * t / end); hit(end, .8, 1.2, 7000); setTimeout(() => { if (G.view === 'final') fanfare(); }, end * 1000); } catch { fanfare(); } }
+/* quiet carols while people join. Browsers only allow sound after the first click or key press */
+let tune = 0, tuneT = 0, tuneOn = false, touched = false;
+function lobbyMusic() {
+  const want = touched && G.view === 'lobby' && P.tunes !== false && !document.hidden; if (want === tuneOn) return; tuneOn = want; clearTimeout(tuneT); if (!want) return;
+  const play = () => { const [, bpm, n] = CAROLS[tune++ % CAROLS.length], l = parse(n); let i = 0; const step = () => { if (!tuneOn) return; const x = l[i++]; if (!x) { tuneT = setTimeout(play, 1500); return; } const d = x.b * 66 / bpm; tone(440 * 2 ** ((x.m - 69) / 12), d, .07); tuneT = setTimeout(step, d * 1000); }; step(); }; play();
+}
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (!touched) { touched = true; lobbyMusic(); } });
+document.addEventListener('visibilitychange', lobbyMusic);
 const fanfare = () => [523, 523, 523, 698, 880, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .35, .28), [0, 150, 300, 450, 750, 1000, 1250][i]));
 
 /* ---------- film pictures from TMDB. The key stays in this browser ---------- */
@@ -359,7 +398,8 @@ su.addEventListener('close', () => { if (G.view === 'game' && (G.phase === 'read
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('dialog')) return; const d = b.dataset;
   if (d.a) act[d.a]();
-  else if (d.game) { G.game = d.game; G.view = 'game'; G.set = Object.keys(sets(d.game))[0]; load(0); }
+  else if (d.game) { G.game = d.game; G.view = 'intro'; G.set = Object.keys(sets(d.game))[0]; G.q++; update(); swoosh(); }
+  else if (d.cycle) { const p = find(d.cycle), all = Object.keys(CAST), f = free(); for (let i = 1; p && i <= all.length; i++) { const a = all[(all.indexOf(p.av) + i) % all.length]; if (f.includes(a)) { p.av = a; break; } } hop = d.cycle; beep(780, .1); update(); }
   else if (d.set) { G.set = d.set; load(0); }
   else if (d.rm) { G.players = G.players.filter(p => p.pub !== d.rm); G.out = G.out.filter(x => x !== d.rm); delete G.ans[d.rm]; delete G.got[d.rm]; if (G.who === d.rm) { G.who = null; if (G.phase === 'buzzed') G.phase = 'done'; } update(); }
   else if (d.buzz) hostBuzz(d.buzz);
@@ -371,7 +411,9 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const y = e.target.dataset?.yr; if (y) { G.ans[y] = { n: 1, v: e.target.value.trim() }; save(); } });
 document.addEventListener('change', e => { if (e.target.id === 'secs') { P.secs = +e.target.value; savePrefs(); e.target.blur(); } });
 addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || G.view !== 'game' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (G.view === 'intro' && [' ', 'Enter', 'n'].includes(e.key)) { e.preventDefault(); return act.begin(); }
+  if (G.view !== 'game') return;
   const k = e.key.toLowerCase(), buzz = kind() === 'buzz';
   if (buzz && /^[1-9]$/.test(k)) return G.players[k - 1] && hostBuzz(G.players[k - 1].pub);
   const a = G.phase === 'buzzed' ? { y: 'yes', x: 'no', escape: 'cancel' }[k]
@@ -382,7 +424,7 @@ addEventListener('keydown', e => {
 /* ---------- start ---------- */
 async function connect() { const c = G.code; up = false; const n = await Net.join(c, 'tv', m => { if (c === G.code) hear(m); }, s => { if (c !== G.code) return; const was = up; up = s; if (s) push(); if (was !== s) draw(); }); if (c !== G.code) return n.close(); net = n; push(); }
 if (G.view === 'game') { if (!GAMES[G.game]) G.view = 'home'; else { if (kind() === 'buzz' && G.phase !== 'done') { G.phase = 'ready'; G.who = null; } openAt = performance.now(); prepare(); } }
-save(); draw();
+G.players.forEach(p => dress(p)); save(); draw();
 connect().catch(() => { $('#net').textContent = 'This browser cannot host. Try Chrome or Edge.'; });
 let away = ''; setInterval(() => { push(); const now = G.players.map(here).join(); if (now !== away) { away = now; draw(); } }, 4000);
 })();

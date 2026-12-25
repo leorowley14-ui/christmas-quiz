@@ -5,6 +5,7 @@ const me = store.get('xq-me', null) || { id: Net.randomId(), pub: Net.randomId()
 store.set('xq-me', me);
 let net = null, state = null, mine = null, code = '', heard = 0, opened = 0, pressed = null, lastPhase = '', timers = [], lock = null, asked = 0;
 
+wear(''); $('#cast').innerHTML = ['penguin', 'sprout', 'deer'].map(face).join('');
 const fromLink = Net.cleanCode(location.hash.slice(1)), last = store.get('xq-room', null);
 $('#name').value = me.name; $('#code').value = fromLink || last || '';
 (fromLink && !me.name ? $('#name') : $('#code').value ? $('#name') : $('#code')).focus?.();
@@ -26,7 +27,7 @@ async function start() {
 function hello() {
   if (mine) return say('here');
   if (Date.now() - asked > 15000) return fail(heard ? 'The quiz is full. Ask the host to make room.' : 'No quiz found with that code. Check the letters on the TV, then try again.');
-  say('hi', { name: me.name });
+  say('hi', { name: me.name, av: me.av });
 }
 function hear(m) {
   if (!net || m.t !== 's' || (state && m.v <= state.v)) return;
@@ -40,6 +41,7 @@ function hear(m) {
 const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), points = n => `${n} ${n === 1 ? 'point' : 'points'}`;
 function draw() {
   if (!mine) return;
+  wear(state.ui.th); if ($('#face').dataset.av !== mine.av) { $('#face').dataset.av = mine.av; $('#face').innerHTML = face(mine.av); }
   $('#me').textContent = mine.name; $('#pts').textContent = mine.score;
   const lost = !net?.up() || Date.now() - heard > 12000;
   $('#net').hidden = !lost; $('#net').textContent = net?.up() ? 'Waiting for the TV…' : 'Reconnecting…';
@@ -47,13 +49,14 @@ function draw() {
   const other = s.who && s.players.find(p => p.pub === s.who)?.name, own = s.who === me.pub, out = s.out.includes(me.pub);
   let cls = 'wait', txt = 'Get ready', hint = u.h || '';
   if (k === 'wait') txt = u.t;
+  const lobby = k === 'lobby'; $('#pick').hidden = !lobby; if (lobby) { cls = 'mine small'; txt = 'You’re in!'; hint = wish && mine.av !== wish ? 'Asking…' : 'Pick your character, then watch the TV'; picker(); }
   if (k === 'final') { cls = mine.place === 1 && mine.score ? 'mine' : 'wait'; txt = mine.place === 1 && mine.score ? 'You won!' : `You came ${ordinal(mine.place)}`; hint = `Final score: ${points(mine.score)}`; }
   if (k === 'buzz') {
     if (u.phase === 'open') { if (out) { txt = 'Locked out'; hint = 'Someone else gets a chance now'; } else if (pressed) txt = 'Buzzed!'; else { cls = 'live'; txt = 'Buzz!'; hint = 'Tap when you know it'; } }
     if (u.phase === 'buzzed') { if (own) { cls = 'mine'; txt = 'You’re first!'; hint = 'Say your answer out loud'; } else txt = `${other || 'Someone'} got there first`; }
     if (done) { if (own) { cls = 'mine'; txt = `Correct! +${mine.got}`; } else txt = other ? `${other} got it` : 'No points this time'; hint = `It was ${u.a}`; }
   } else if (done) { cls = mine.got ? 'mine' : 'wait'; txt = mine.got ? `Yes! +${mine.got}` : k === 'year' ? `It was ${u.a}` : sent ? 'Not this time' : 'No answer sent'; hint = k === 'vote' ? (u.a === 'Real' ? 'It’s real' : 'It was made up') : `It was ${u.a}`; }
-  const b = $('#buzz'); b.hidden = asking; b.className = cls; b.textContent = txt; b.disabled = cls !== 'live' || lost;
+  const b = $('#buzz'); b.hidden = asking; b.className = cls; const pic = cls === 'live' ? '' : own || cls.startsWith('mine') || k === 'wait' || k === 'final' ? mine.av : s.who ? s.players.find(x => x.pub === s.who)?.av : ''; const html = (pic ? face(pic) : '') + `<span>${esc(txt)}</span>`; if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; } b.disabled = cls !== 'live' || lost;
   $('#clue').hidden = !(asking && u.c); $('#clue').textContent = u.c || '';
   $('#vote').hidden = !(asking && k === 'vote'); document.querySelectorAll('#vote button').forEach(x => x.setAttribute('aria-pressed', sent?.v === x.dataset.v));
   $('#ans').hidden = !(asking && k !== 'vote'); const t = $('#txt'); t.inputMode = k === 'year' ? 'numeric' : 'text'; t.maxLength = k === 'year' ? 4 : 80; $('#ansL').textContent = k === 'year' ? 'Which year?' : 'Your answer';
@@ -61,6 +64,14 @@ function draw() {
   $('#hint').textContent = hint;
   const now = s.q + (u.phase || k); if (now !== lastPhase) { if (cls === 'live') navigator.vibrate?.(60); if (cls === 'mine') navigator.vibrate?.([120, 60, 200]); lastPhase = now; }
 }
+/* choosing a character: ones already taken are greyed out */
+let wish = '', wishAt = 0, drawn = '';
+function picker() {
+  if (mine.av === wish || Date.now() - wishAt > 3000) wish = '';
+  const taken = state.players.filter(x => x.pub !== me.pub).map(x => x.av), html = Object.entries(CAST).map(([a, [n]]) => `<button data-av="${a}" aria-label="${n}" aria-pressed="${mine.av === a}" ${taken.includes(a) ? 'disabled' : ''}>${face(a)}<span>${n}</span></button>`).join('');
+  if (html !== drawn) { $('#pick').innerHTML = html; drawn = html; }
+}
+$('#pick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; me.av = wish = b.dataset.av; wishAt = Date.now(); store.set('xq-me', me); say('av', { av: me.av }); navigator.vibrate?.(30); draw(); });
 /* typed answers, votes and years: resent until the TV confirms it has the latest one */
 let sent = null, count = 0, note = '';
 function answer(v) { note = ''; sent = { q: state.q, n: ++count, v }; say('ans', sent); navigator.vibrate?.(40); keepAwake(); draw(); }
@@ -68,7 +79,7 @@ $('#vote').addEventListener('click', e => { const v = e.target.dataset.v; if (v 
 $('#ans').addEventListener('submit', e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v || !state) return; if (state.ui.k === 'year' && !/^(19|20)\d\d$/.test(v)) { sent = null; note = 'Type all four digits, like 1984.'; return draw(); } $('#txt').blur(); answer(v); });
 /* The time taken since this phone saw the round open is sent too, so a slower connection is not a disadvantage */
 function press(e) { e.preventDefault(); if ($('#buzz').disabled || pressed || state?.ui.phase !== 'open') return; pressed = { q: state.q, el: Math.round(performance.now() - opened) }; say('buzz', pressed); navigator.vibrate?.(40); keepAwake(); draw(); }
-function rebuzz() { if (state?.ui.phase !== 'open') return; if (pressed && state.q === pressed.q) say('buzz', pressed); if (sent && sent.q === state.q && mine.n < sent.n) say('ans', sent); }
+function rebuzz() { if (wish && state?.ui.k === 'lobby' && mine.av !== wish) say('av', { av: wish }); if (state?.ui.phase !== 'open') return; if (pressed && state.q === pressed.q) say('buzz', pressed); if (sent && sent.q === state.q && mine.n < sent.n) say('ans', sent); }
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mine) { keepAwake(); say('here'); } });
 
