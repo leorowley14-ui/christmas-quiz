@@ -83,3 +83,5 @@ function paintDoor(im){const cv=document.querySelector('#dc');if(!cv)return;cv.w
  [[30,20,480,200],[15,10,0,480]].forEach(([w,h,x,len])=>{const t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(im,0,0,w,h);const k=1200/w;c.drawImage(t,x/k,0,len/k,h,x,0,len,800)})}
 
 const bell=(i)=>`<svg viewBox="0 0 100 130" aria-hidden="true"><path d="M44 0h12v20H44z" fill="#ffc9d6"/><circle cx="50" cy="114" r="13" fill="#3a0610"/><path d="M50 14q36 0 36 50 0 26 12 40H2q12-14 12-40 0-50 36-50" fill="${['#ffd23f','#ff8fb0','#fff8f6','#37b98a'][i%4]}"/><path d="M62 17q24 8 24 47 0 26 12 40H74q-6-60-12-87" fill="#3a061026"/></svg>`;
+/* films for the "Get film pictures" button: title and year, looked up on TMDB */
+const FILMS=[['Klaus',2019],['Arthur Christmas',2011],['Scrooged',1988],["National Lampoon's Christmas Vacation",1989],['Edward Scissorhands',1990],['The Chronicles of Narnia: The Lion, the Witch and the Wardrobe',2005],["Bridget Jones's Diary",2001],["Harry Potter and the Philosopher's Stone",2001],['Batman Returns',1992],['Fred Claus',2007]];

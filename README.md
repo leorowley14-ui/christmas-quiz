@@ -15,3 +15,6 @@ Room codes keep strangers out by obscurity, not strong security: do not send any
 
 Everything is plain HTML, CSS and JavaScript with no build step. `vendor/` holds MQTT.js and
 qrcode-generator, both MIT licensed.
+
+Film pictures can come from TMDB with your own key, which is kept in your browser and is not in this
+repository. This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -20,11 +20,12 @@ let net = null, up = false, v = 0, undo = [], openAt = 0, buzzes = [], picking =
 let run = false, prog = 0, secs = 0, note = 0, notes = null, img = null, au = null, raf = 0, last = 0, timer = 0;
 
 /* ---------- pictures and music kept in this browser ---------- */
+const TMDB_IMG = 'https://image.tmdb.org/t/p/';
 let media = [], DB = null;
 const tx = (mode, f) => { if (DB) try { const t = DB.transaction('m', mode); f(t.objectStore('m')); t.onerror = t.onabort = () => say('This browser could not save that file, so it will be gone after a refresh.'); } catch { /* memory only */ } };
 await new Promise(done => { setTimeout(done, 2500); try { const q = indexedDB.open('xq-media', 1); q.onupgradeneeded = () => q.result.createObjectStore('m', { keyPath: 'id' }); q.onerror = done;
-  q.onsuccess = () => { DB = q.result; tx('readonly', s => { s.getAll().onsuccess = e => { media = e.target.result.map(x => ({ ...x, src: URL.createObjectURL(x.blob) })); done(); }; }); }; } catch { done(); } });
-const put = m => tx('readwrite', s => s.put({ id: m.id, kind: m.kind, name: m.name, start: m.start, blob: m.blob }));
+  q.onsuccess = () => { DB = q.result; tx('readonly', s => { s.getAll().onsuccess = e => { media = e.target.result.map(x => ({ ...x, src: x.blob ? URL.createObjectURL(x.blob) : TMDB_IMG + 'w1280' + x.opts[x.at] })); done(); }; }); }; } catch { done(); } });
+const put = m => tx('readwrite', s => s.put({ id: m.id, kind: m.kind, name: m.name, start: m.start, blob: m.blob, opts: m.opts, at: m.at }));
 const mine = k => { const at = m => { const i = P.order.indexOf(m.id); return i < 0 ? 1e9 : i; }; return media.filter(x => x.kind === k).sort((a, b) => at(a) - at(b) || a.id - b.id).map(m => ({ a: m.name, src: m.src, start: m.start, id: m.id })); };
 
 /* ---------- questions ---------- */
@@ -32,7 +33,7 @@ const pair = ([c, a]) => ({ c, a });
 const ownSongs = () => P.songs.split('\n').map(x => x.trim()).filter(Boolean).map(a => ({ a, ext: true }));
 const ownClues = () => P.own.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x[0] && x[1]).map(pair);
 function sets(g) {
-  if (g === 'pic') return { ...(mine('pic').length ? { 'Your pictures': mine('pic') } : {}), 'Warm-up drawings': DRAW.map(d => ({ a: d.name, src: d.src })) };
+  if (g === 'pic') return { ...(mine('pic').length ? { 'Your pictures': mine('pic') } : {}), ...(mine('film').length ? { 'TMDB films': mine('film') } : {}), 'Warm-up drawings': DRAW.map(d => ({ a: d.name, src: d.src })) };
   if (g === 'mus') return { ...(mine('mus').length ? { 'Your tracks': mine('mus') } : {}), ...(ownSongs().length ? { [OWN]: ownSongs() } : {}), Carols: CAROLS.map(([a, bpm, n]) => ({ a, bpm, n })) };
   if (g === 'titles') return { ...(ownClues().length ? { 'Your clues': ownClues() } : {}), ...Object.fromEntries(Object.entries(SETS).map(([k, l]) => [k, l.map(pair)])) };
   if (g === 'plots') return { Films: PLOTS.map(pair) };
@@ -162,7 +163,7 @@ function load(i) {
 }
 function prepare() {
   const it = item(), q = G.q;
-  if (G.game === 'pic') { const im = new Image(); im.onload = () => { if (G.q >= q && item().src === it.src) { img = im; paint(); } }; im.src = it.src; }
+  if (G.game === 'pic') { const im = new Image(); im.onload = () => { if (G.q >= q && item().src === it.src) { img = im; paint(); } }; im.src = it.src; const nx = list()[G.i + 1]; if (nx) new Image().src = nx.src; }
   if (G.game === 'mus') { if (it.src) { au = new Audio(it.src); au.currentTime = it.start || 0; const a = au; a.onended = () => { if (au === a) { halt(); draw(); } }; } else if (it.n) notes = parse(it.n); }
 }
 function showAnswer() {
@@ -289,18 +290,54 @@ const beep = (f, d) => tone(f, d, .22);
 const chime = ok => (ok ? [523, 659, 784, 1047] : [196, 155]).forEach((f, i) => setTimeout(() => tone(f, ok ? .25 : .4, .25), i * (ok ? 90 : 200)));
 const fanfare = () => [523, 523, 523, 698, 880, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .35, .28), [0, 150, 300, 450, 750, 1000, 1250][i]));
 
+/* ---------- film pictures from TMDB. The key stays in this browser ---------- */
+let key = store.get('xq-tmdb', ''), found = [], busy = '';
+async function tmdb(path, q = {}) {
+  const u = new URL('https://api.themoviedb.org/3/' + path), long = key.length > 40; // the long "read access token" goes in a header, the short key in the address
+  Object.entries(q).forEach(([k, x]) => x && u.searchParams.set(k, x)); if (!long) u.searchParams.set('api_key', key);
+  let res; try { res = await fetch(u, { headers: { accept: 'application/json', ...(long ? { Authorization: 'Bearer ' + key } : {}) } }); } catch { throw new Error('Could not reach TMDB. Check your internet connection.'); }
+  if (res.status === 401) throw new Error('TMDB did not accept that key. Check you copied all of it.');
+  if (!res.ok) throw new Error(`TMDB is not answering properly (${res.status}). Try again in a minute.`);
+  return res.json();
+}
+/* pictures with no language are the ones without words on */
+async function addFilm(id, name) {
+  const { backdrops = [] } = await tmdb(`movie/${id}/images`, { include_image_language: 'null' });
+  const opts = backdrops.filter(b => !b.iso_639_1 && b.width >= 1000).sort((a, b) => b.vote_average - a.vote_average || b.vote_count - a.vote_count).slice(0, 15).map(b => b.file_path);
+  if (!opts.length) return false;
+  const m = { id: Math.max(Date.now() * 1000, ...media.map(x => x.id + 1)), kind: 'film', name, opts, at: 0, src: TMDB_IMG + 'w1280' + opts[0] }; media.push(m); put(m); return true;
+}
+async function getPicks() {
+  const missed = [], have = new Set(media.filter(m => m.kind === 'film').map(m => m.name));
+  for (const [i, [name, year]] of FILMS.entries()) {
+    if (have.has(name)) continue; busy = `Getting film ${i + 1} of ${FILMS.length}…`; say(busy);
+    const { results = [] } = await tmdb('search/movie', { query: name, primary_release_year: year }), hit = results.find(x => plain(x.title) === plain(name)) || results[0];
+    if (!hit || !await addFilm(hit.id, name)) missed.push(name);
+  }
+  return missed.length ? `Done, but there was no picture without words for ${and(missed)}.` : 'Done. Check each picture below, and swap any you don’t like.';
+}
+async function tmdbDo(job) { if (busy) return; busy = 'Asking TMDB…'; say(busy); let end; try { end = await job(); } catch (e) { end = e.message; } busy = ''; say(end || ''); }
+
 /* ---------- set up ---------- */
 const su = $('#setup'); let msg = ''; const say = t => { msg = t; if (su.open) drawSetup(); };
 function drawSetup() {
   const y = su.scrollTop, li = k => media.filter(m => m.kind === k).map(m => `<div class="it">${k === 'pic' ? `<img src="${m.src}" alt="">` : ''}<input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer">${k === 'mus' ? `<input class="s" id="s${m.id}" data-s="${m.id}" type="number" min="0" value="${m.start || 0}" aria-label="Start at, in seconds"> sec` : ''}<button data-del="${m.id}">Remove</button></div>`).join('');
   su.innerHTML = `<div class="bar"><h2>Set up</h2><button class="go" data-x="close">Done</button></div><p>Do this before the TV is plugged in, as answers show here. Everything you add stays in this browser on this computer and is never uploaded.</p><p id="err" role="status">${esc(msg)}</p>
 <section><h3>Film stills and pictures</h3><p>Choose as many images as you like. Name each one with its answer.</p>${li('pic')}<input type="file" id="fpic" accept="image/*" multiple aria-label="Add pictures"></section>
+<section id="tm"><h3>Film pictures from TMDB</h3>${key ? `<p>Get ten Christmas films picked for you, or add your own. Pictures are chosen with no words on.</p>
+<div class="row left"><button class="go" data-x="picks" ${busy ? 'disabled' : ''}>Get film pictures</button><button data-x="nokey">Forget my key</button></div>
+<div class="it"><input id="fq" placeholder="Add a film by name" aria-label="Film name"><button data-x="find" ${busy ? 'disabled' : ''}>Search</button></div>
+${found.map(f => `<div class="it"><span>${esc(f.title)}${f.release_date ? ` (${esc(f.release_date.slice(0, 4))})` : ''}</span><button data-film="${f.id}">Add</button></div>`).join('')}
+${media.filter(m => m.kind === 'film').map(m => `<div class="it film"><img src="${TMDB_IMG}w300${esc(m.opts[m.at])}" alt=""><input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer"><button data-swap="${m.id}" ${m.opts.length < 2 ? 'disabled' : ''}>Another picture</button><button data-del="${m.id}">Remove</button></div>`).join('')}`
+  : `<p>Paste your TMDB API key or read access token. It is saved only in this browser and sent only to TMDB.</p><div class="it"><input id="tk" type="password" autocomplete="off" aria-label="TMDB key"><button class="go" data-x="key">Save key</button></div>`}
+<p><small>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.</small></p></section>
 <section><h3>Music tracks</h3><p>Add MP3 or WAV files. Set the second where each clip should begin.</p>${li('mus')}<input type="file" id="fmus" accept="audio/*" multiple aria-label="Add music"></section>
 <section><h3>Songs you play yourself</h3><p>One song per line, in the order you will play them. The quiz keeps time and score, and shows the title at the end.</p><textarea id="songs">${esc(P.songs)}</textarea></section>
 <section><h3>Your own title clues</h3><p>One per line: the clue, an equals sign, then the answer.</p><textarea id="own" placeholder="House Solitary = Home Alone">${esc(P.own)}</textarea></section>
 <section><h3>Host’s answer sheet</h3><p>Open <a href="answers.html" target="_blank" rel="noopener">answers.html</a> on your own phone or screen, not on the TV.</p></section>`; su.scrollTop = y;
 }
 function openSetup() { msg = ''; drawSetup(); su.showModal(); }
+su.addEventListener('keydown', e => { if (e.key === 'Enter' && ['tk', 'fq'].includes(e.target.id)) { e.preventDefault(); su.querySelector(e.target.id === 'tk' ? '[data-x=key]' : '[data-x=find]').click(); } });
 su.addEventListener('input', e => { const d = e.target.dataset, x = e.target.value, m = media.find(z => z.id == (d.m ?? d.s)); if (e.target.id === 'own') P.own = x; else if (e.target.id === 'songs') P.songs = x; else if (d.m) { m.name = x; put(m); } else if (d.s) { m.start = +x || 0; put(m); } savePrefs(); });
 su.addEventListener('change', e => {
   const k = { fpic: 'pic', fmus: 'mus' }[e.target.id]; if (!k) return; const files = [...e.target.files]; let bad = [], left = files.length; msg = '';
@@ -308,7 +345,14 @@ su.addEventListener('change', e => {
     const done = ok => { if (over) return; over = true; if (ok) { const m = { id: Date.now() * 1000 + j, kind: k, name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s*[.)]?\s+/, ''), start: 0, blob: f, src }; media.push(m); media.sort((a, b) => a.id - b.id); put(m); } else bad.push(f.name); if (!--left) say(bad.length ? `Could not open ${bad.join(', ')}. Try JPG or PNG for pictures and MP3 for music.` : ''); };
     el.onerror = () => done(false); if (k === 'pic') el.onload = () => done(true); else { el.preload = 'metadata'; el.onloadedmetadata = () => done(true); } el.src = src; });
 });
-su.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return su.close(); if (b.dataset.del) { media = media.filter(m => m.id != b.dataset.del); tx('readwrite', s => s.delete(+b.dataset.del)); drawSetup(); } });
+su.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.x, sw = media.find(m => m.id == b.dataset.swap);
+  if (x === 'close') return su.close();
+  if (x === 'key') { const k = $('#tk').value.trim().replace(/^Bearer\s+/i, ''); if (!k) return say('Paste your TMDB key first.'); key = k; return tmdbDo(async () => { try { await tmdb('configuration'); store.set('xq-tmdb', key); return 'Key saved. Now press Get film pictures.'; } catch (err) { key = ''; throw err; } }); }
+  if (x === 'nokey') { key = ''; found = []; store.set('xq-tmdb', ''); return say('Key forgotten. Your pictures are still here.'); }
+  if (x === 'picks') return tmdbDo(getPicks);
+  if (x === 'find') { const q = $('#fq').value.trim(); if (q) tmdbDo(async () => { found = ((await tmdb('search/movie', { query: q })).results || []).slice(0, 6); return found.length ? '' : `Nothing found for ${q}.`; }); return; }
+  if (b.dataset.film) { const f = found.find(z => z.id == b.dataset.film); return tmdbDo(async () => { const ok = await addFilm(f.id, f.title); found = []; return ok ? `${f.title} added.` : `TMDB has no picture without words for ${f.title}.`; }); }
+  if (sw) { sw.at = (sw.at + 1) % sw.opts.length; sw.src = TMDB_IMG + 'w1280' + sw.opts[sw.at]; put(sw); return drawSetup(); } if (b.dataset.del) { media = media.filter(m => m.id != b.dataset.del); tx('readwrite', s => s.delete(+b.dataset.del)); drawSetup(); } });
 su.addEventListener('close', () => { if (G.view === 'game' && (G.phase === 'ready' || kind() !== 'buzz' && G.phase === 'open' && !Object.keys(G.ans).length)) { G.set = sets(G.game)[G.set] && G.i ? G.set : Object.keys(sets(G.game))[0]; load(Math.min(G.i, list().length - 1)); } else draw(); });
 
 /* ---------- controls ---------- */
