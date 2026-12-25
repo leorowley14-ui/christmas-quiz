@@ -3,9 +3,9 @@
 <title>Quiz host's answers</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="app/style.css?v=3"></head>
+<link rel="stylesheet" href="app/style.css?v=4"></head>
 <body class="sheet"><h1>Host’s answers</h1><p>Players, no peeking!</p><div id="all"></div>
-<script src="app/net.js?v=3"></script><script src="app/content.js?v=3"></script><script>
+<script src="app/net.js?v=4"></script><script src="app/content.js?v=4"></script><script>
 document.querySelector('#all').innerHTML = [['Warm-up drawings', DRAW.map(d => ['', d.name])], ['TMDB films, unless you changed them', FILMS.map(f => ['', f[0]])], ['Songs you play yourself, unless you changed the list', SONGS.split('\n').map(x => ['', x])], ['Carols', CAROLS.map(c => ['', c[0]])], ...Object.entries(SETS), ['Humbug!', HUMBUG.map(h => [h[0], h[1] ? 'Real' : 'Humbug'])], ['What year was it?', YEARS.map(y => [y[1], y[0]])], ['Terribly described films', PLOTS]]
   .map(([t, l]) => `<h2>${esc(t)}</h2><ol>${l.map(([c, a]) => `<li>${c ? esc(c) + '<br>' : ''}<strong>${esc(a)}</strong></li>`).join('')}</ol>`).join('');
 </script></body></html>
