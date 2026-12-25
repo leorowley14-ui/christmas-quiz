@@ -176,3 +176,4 @@ body{transition:background-color .5s}
 @media (prefers-reduced-motion:reduce){.flakes{display:none}}
 .top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pick{gap:8px}#pick button{padding:6px 4px 4px}#pick .face{width:60px;height:60px}
 .crowd li{width:clamp(100px,11.5vw,250px)}.crowd:has(li:nth-child(7)) li{width:clamp(88px,8.4vw,180px)}
+.it .no{font:400 24px Shrikhand,serif;color:var(--red);min-width:1.5em;text-align:right}.it button[data-up],.it button[data-down]{padding:0 .8em}

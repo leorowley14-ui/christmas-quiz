@@ -26,7 +26,8 @@ const tx = (mode, f) => { if (DB) try { const t = DB.transaction('m', mode); f(t
 await new Promise(done => { setTimeout(done, 2500); try { const q = indexedDB.open('xq-media', 1); q.onupgradeneeded = () => q.result.createObjectStore('m', { keyPath: 'id' }); q.onerror = done;
   q.onsuccess = () => { DB = q.result; tx('readonly', s => { s.getAll().onsuccess = e => { media = e.target.result.map(x => ({ ...x, src: x.blob ? URL.createObjectURL(x.blob) : TMDB_IMG + 'w1280' + x.opts[x.at] })); done(); }; }); }; } catch { done(); } });
 const put = m => tx('readwrite', s => s.put({ id: m.id, kind: m.kind, name: m.name, start: m.start, blob: m.blob, opts: m.opts, at: m.at }));
-const mine = k => { const at = m => { const i = P.order.indexOf(m.id); return i < 0 ? 1e9 : i; }; return media.filter(x => x.kind === k).sort((a, b) => at(a) - at(b) || a.id - b.id).map(m => ({ a: m.name, src: m.src, start: m.start, id: m.id })); };
+const ordered = k => { const at = m => { const i = P.order.indexOf(m.id); return i < 0 ? 1e9 : i; }; return media.filter(x => x.kind === k).sort((a, b) => at(a) - at(b) || a.id - b.id); };
+const mine = k => ordered(k).map(m => ({ a: m.name, src: m.src, start: m.start, id: m.id }));
 
 /* ---------- questions ---------- */
 const pair = ([c, a]) => ({ c, a });
@@ -76,6 +77,21 @@ function right(given, answer) {
   const ways = [answer, answer.replace(/\(.*?\)/g, ''), ...(answer.match(/\((.*?)\)/g) || []), answer.split(' – ')[0], ...(ALSO[answer] || [])].map(plain).filter(Boolean);
   return ways.some(w => distance(g, w) <= (w.length < 4 ? 0 : Math.max(1, Math.floor(w.length / 6))));
 }
+
+/* ---------- music tracks in the same order as the song list ---------- */
+const setOrder = ids => { const own = new Set(ids); P.order = [...P.order.filter(x => !own.has(x)), ...ids]; savePrefs(); };
+function matchSongs() {
+  const songs = P.songs.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [t, a = ''] = x.split(/\s+[–-]\s+/); return { t, a }; }), tracks = ordered('mus'), pairs = [];
+  tracks.forEach(m => songs.forEach(({ t, a }, i) => {
+    const n = plain(m.name), title = plain(t), words = t.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2), hits = words.filter(w => n.includes(plain(w) || w)).length / (words.length || 1);
+    const score = (n.includes(title) ? 10 + title.length / 100 : distance(n, title) <= 2 ? 9 : n.length > 4 && title.includes(n) ? 6 : hits * 5) + (a && n.includes(plain(a)) ? 3 : 0);
+    if (score >= 4.5) pairs.push({ m, i, score });
+  }));
+  const spot = new Map(), used = new Set(); pairs.sort((a, b) => b.score - a.score).forEach(({ m, i }) => { if (!spot.has(m) && !used.has(i)) { spot.set(m, i); used.add(i); } });
+  setOrder([...tracks].sort((a, b) => (spot.get(a) ?? 1e6) - (spot.get(b) ?? 1e6)).map(m => m.id));
+  return { lost: tracks.filter(m => !spot.has(m)).map(m => m.name), missing: songs.filter((_, i) => !used.has(i)).map(x => x.t), count: tracks.length };
+}
+const matchNote = r => [r.lost.length ? `At the end, as they are not on the song list: ${and(r.lost)}.` : '', r.missing.length ? `No track found for: ${and(r.missing)}.` : ''].filter(Boolean).join(' ') || `All ${r.count} tracks are in playlist order.`;
 
 /* ---------- talking to the phones ---------- */
 function screen() {
@@ -360,7 +376,7 @@ async function tmdbDo(job) { if (busy) return; busy = 'Asking TMDB…'; say(busy
 /* ---------- set up ---------- */
 const su = $('#setup'); let msg = ''; const say = t => { msg = t; if (su.open) drawSetup(); };
 function drawSetup() {
-  const y = su.scrollTop, li = k => media.filter(m => m.kind === k).map(m => `<div class="it">${k === 'pic' ? `<img src="${m.src}" alt="">` : ''}<input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer">${k === 'mus' ? `<input class="s" id="s${m.id}" data-s="${m.id}" type="number" min="0" value="${m.start || 0}" aria-label="Start at, in seconds"> sec` : ''}<button data-del="${m.id}">Remove</button></div>`).join('');
+  const y = su.scrollTop, li = k => ordered(k).map((m, i, all) => `<div class="it">${k === 'pic' ? `<img src="${m.src}" alt="">` : `<b class="no">${i + 1}</b>`}<input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer">${k === 'mus' ? `<input class="s" id="s${m.id}" data-s="${m.id}" type="number" min="0" value="${m.start || 0}" aria-label="Start at, in seconds"> sec <button data-up="${m.id}" aria-label="Move ${esc(m.name)} up" ${i ? '' : 'disabled'}>↑</button><button data-down="${m.id}" aria-label="Move ${esc(m.name)} down" ${i + 1 < all.length ? '' : 'disabled'}>↓</button>` : ''}<button data-del="${m.id}">Remove</button></div>`).join('');
   su.innerHTML = `<div class="bar"><h2>Set up</h2><button class="go" data-x="close">Done</button></div><p>Do this before the TV is plugged in, as answers show here. Everything you add stays in this browser on this computer and is never uploaded.</p><p id="err" role="status">${esc(msg)}</p>
 <section><h3>Film stills and pictures</h3><p>Choose as many images as you like. Name each one with its answer.</p>${li('pic')}<input type="file" id="fpic" accept="image/*" multiple aria-label="Add pictures"></section>
 <section id="tm"><h3>Film pictures from TMDB</h3>${key ? `<p>Get ten Christmas films picked for you, or add your own. Pictures are chosen with no words on.</p>
@@ -370,7 +386,7 @@ ${found.map(f => `<div class="it"><span>${esc(f.title)}${f.release_date ? ` (${e
 ${media.filter(m => m.kind === 'film').map(m => `<div class="it film"><img src="${TMDB_IMG}w300${esc(m.opts[m.at])}" alt=""><input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer"><button data-swap="${m.id}" ${m.opts.length < 2 ? 'disabled' : ''}>Another picture</button><button data-del="${m.id}">Remove</button></div>`).join('')}`
   : `<p>Paste your TMDB API key or read access token. It is saved only in this browser and sent only to TMDB.</p><div class="it"><input id="tk" type="password" autocomplete="off" aria-label="TMDB key"><button class="go" data-x="key">Save key</button></div>`}
 <p><small>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.</small></p></section>
-<section><h3>Music tracks</h3><p>Add MP3 or WAV files. Set the second where each clip should begin.</p>${li('mus')}<input type="file" id="fmus" accept="audio/*" multiple aria-label="Add music"></section>
+<section><h3>Music tracks</h3><p>Add MP3 or WAV files. Set the second where each clip should begin. They play in the order shown here.</p>${mine('mus').length > 1 ? '<div class="row left"><button data-x="match">Put in playlist order</button></div>' : ''}${li('mus')}<input type="file" id="fmus" accept="audio/*" multiple aria-label="Add music"></section>
 <section><h3>Songs you play yourself</h3><p>One song per line, in the order you will play them. The quiz keeps time and score, and shows the title at the end.</p><textarea id="songs">${esc(P.songs)}</textarea></section>
 <section><h3>Your own title clues</h3><p>One per line: the clue, an equals sign, then the answer.</p><textarea id="own" placeholder="House Solitary = Home Alone">${esc(P.own)}</textarea></section>
 <section><h3>Host’s answer sheet</h3><p>Open <a href="answers.html" target="_blank" rel="noopener">answers.html</a> on your own phone or screen, not on the TV.</p></section>`; su.scrollTop = y;
@@ -381,13 +397,15 @@ su.addEventListener('input', e => { const d = e.target.dataset, x = e.target.val
 su.addEventListener('change', e => {
   const k = { fpic: 'pic', fmus: 'mus' }[e.target.id]; if (!k) return; const files = [...e.target.files]; let bad = [], left = files.length; msg = '';
   files.forEach((f, j) => { const src = URL.createObjectURL(f), el = k === 'pic' ? new Image() : new Audio(); let over = false;
-    const done = ok => { if (over) return; over = true; if (ok) { const m = { id: Date.now() * 1000 + j, kind: k, name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d+\s*[.)]?\s+/, ''), start: 0, blob: f, src }; media.push(m); media.sort((a, b) => a.id - b.id); put(m); } else bad.push(f.name); if (!--left) say(bad.length ? `Could not open ${bad.join(', ')}. Try JPG or PNG for pictures and MP3 for music.` : ''); };
+    const done = ok => { if (over) return; over = true; if (ok) { const m = { id: Date.now() * 1000 + j, kind: k, name: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/^\d{1,2}\s*[.)]?\s+/, ''), start: 0, blob: f, src }; media.push(m); media.sort((a, b) => a.id - b.id); put(m); } else bad.push(f.name); if (!--left) { const r = k === 'mus' && ownSongs().length ? matchSongs() : null; say(bad.length ? `Could not open ${bad.join(', ')}. Try JPG or PNG for pictures and MP3 for music.` : r ? matchNote(r) : ''); } };
     el.onerror = () => done(false); if (k === 'pic') el.onload = () => done(true); else { el.preload = 'metadata'; el.onloadedmetadata = () => done(true); } el.src = src; });
 });
 su.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset.x, sw = media.find(m => m.id == b.dataset.swap);
   if (x === 'close') return su.close();
   if (x === 'key') { const k = $('#tk').value.trim().replace(/^Bearer\s+/i, ''); if (!k) return say('Paste your TMDB key first.'); key = k; return tmdbDo(async () => { try { await tmdb('configuration'); store.set('xq-tmdb', key); return 'Key saved. Now press Get film pictures.'; } catch (err) { key = ''; throw err; } }); }
   if (x === 'nokey') { key = ''; found = []; store.set('xq-tmdb', ''); return say('Key forgotten. Your pictures are still here.'); }
+  if (x === 'match') return say(matchNote(matchSongs()));
+  const mv = b.dataset.up || b.dataset.down; if (mv) { const ids = ordered('mus').map(m => m.id), i = ids.findIndex(z => z == mv), j = i + (b.dataset.up ? -1 : 1); [ids[i], ids[j]] = [ids[j], ids[i]]; setOrder(ids); return drawSetup(); }
   if (x === 'picks') return tmdbDo(getPicks);
   if (x === 'find') { const q = $('#fq').value.trim(); if (q) tmdbDo(async () => { found = ((await tmdb('search/movie', { query: q })).results || []).slice(0, 6); return found.length ? '' : `Nothing found for ${q}.`; }); return; }
   if (b.dataset.film) { const f = found.find(z => z.id == b.dataset.film); return tmdbDo(async () => { const ok = await addFilm(f.id, f.title); found = []; return ok ? `${f.title} added.` : `TMDB has no picture without words for ${f.title}.`; }); }
@@ -424,6 +442,7 @@ addEventListener('keydown', e => {
 /* ---------- start ---------- */
 async function connect() { const c = G.code; up = false; const n = await Net.join(c, 'tv', m => { if (c === G.code) hear(m); }, s => { if (c !== G.code) return; const was = up; up = s; if (s) push(); if (was !== s) draw(); }); if (c !== G.code) return n.close(); net = n; push(); }
 if (G.view === 'game') { if (!GAMES[G.game]) G.view = 'home'; else { if (kind() === 'buzz' && G.phase !== 'done') { G.phase = 'ready'; G.who = null; } openAt = performance.now(); prepare(); } }
+if (mine('mus').length && !P.sorted) { P.sorted = true; matchSongs(); }
 G.players.forEach(p => dress(p)); save(); draw();
 connect().catch(() => { $('#net').textContent = 'This browser cannot host. Try Chrome or Edge.'; });
 let away = ''; setInterval(() => { push(); const now = G.players.map(here).join(); if (now !== away) { away = now; draw(); } }, 4000);
