@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Christmas quiz TV</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Outfit:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="app/style.css"></head>
+<body class="tv">
+<header><h1>Christmas quiz night</h1><strong id="net" role="status">Connecting…</strong>
+<button class="dim" data-a="undo" id="undo" disabled>Undo score</button><button class="dim" data-a="lobby" id="toLobby">Players</button><button class="dim" data-a="fresh">New quiz</button><button class="dim" data-a="full">Full screen</button></header>
+<main id="main"></main>
+<footer id="foot" aria-label="Scoreboard"></footer>
+<dialog id="dlg"></dialog>
+<script src="vendor/mqtt.min.js"></script><script src="vendor/qrcode.js"></script><script src="app/net.js"></script><script src="app/tv.js"></script>
+</body></html>
