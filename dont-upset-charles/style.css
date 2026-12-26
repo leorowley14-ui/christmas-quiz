@@ -1,0 +1,50 @@
+body {
+  background: #c3c3c3;
+  font-family: Verdana, Arial, sans-serif;
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 8px;
+}
+
+h1 { color: red; margin: 8px 0; font-size: 28px; }
+
+/* the picture. it's 800 x 450 and shrinks on phones */
+#stage {
+  position: relative;
+  aspect-ratio: 800 / 450;
+  background: url(background.png);
+  background-size: 100% 100%;
+  border: 3px solid black;
+  overflow: hidden;
+}
+#charles { position: absolute; width: 41.25%; left: 48.1%; bottom: 0; }
+#you     { position: absolute; width: 15%; left: 11%; bottom: 6%; }
+#laser   { position: absolute; width: 100%; left: 0; top: 0; display: none; }
+#speech {
+  position: absolute; left: 14%; top: 5%; width: 32%;
+  background: white; border: 3px solid black; padding: 6px;
+  font-weight: bold;
+}
+
+/* game.js adds this when he's angry */
+.shake { animation: shake 0.1s infinite; }
+@keyframes shake {
+  0%   { transform: translate(-4px, 2px); }
+  50%  { transform: translate(4px, -2px); }
+  100% { transform: translate(-4px, -2px); }
+}
+
+button { font-size: 20px; padding: 12px 20px; margin: 5px; }
+#question { font-size: 22px; font-weight: bold; }
+#info { font-size: 18px; }
+#hearts { color: red; font-size: 28px; }
+#timer { color: red; font-weight: bold; }
+
+#game, #end, #result { display: none; }
+
+@media (max-width: 500px) {
+  h1 { font-size: 22px; }
+  #speech { font-size: 12px; padding: 3px; }
+  #question { font-size: 18px; }
+}

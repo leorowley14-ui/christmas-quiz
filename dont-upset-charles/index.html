@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Don't Upset Charles</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <h1>DON'T UPSET CHARLES</h1>
+
+  <!-- the picture bit. everything is stacked on top of the background -->
+  <div id="stage">
+    <img id="charles" src="charles.png" alt="Charles">
+    <img id="you" src="you.png" alt="You">
+    <img id="laser" src="laser.png" alt="">
+    <div id="speech">Kneel.</div>
+  </div>
+
+  <!-- screen 1: the menu -->
+  <div id="menu">
+    <p>True or false? Get it wrong and Charles lasers you.<br>
+    3 right in a row wins a heart back. Survive 20 questions to win.</p>
+    <p>How angry is Charles today?</p>
+    <button onclick="startGame('easy')">Calm (5 hearts)</button>
+    <button onclick="startGame('normal')">Normal (3 hearts)</button>
+    <button onclick="startGame('hard')">Lost at Mario Kart (2 hearts, 10 seconds)</button>
+  </div>
+
+  <!-- screen 2: the game -->
+  <div id="game">
+    <p id="info"><span id="hearts"></span> <span id="count"></span> <span id="timer"></span></p>
+    <p id="question"></p>
+    <div id="answers">
+      <button onclick="answer(true)">TRUE</button>
+      <button onclick="answer(false)">FALSE</button>
+    </div>
+    <div id="result">
+      <p id="explain"></p>
+      <button onclick="next()">NEXT</button>
+    </div>
+  </div>
+
+  <!-- screen 3: the end -->
+  <div id="end">
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <button onclick="showMenu()">PLAY AGAIN</button>
+  </div>
+
+  <script src="facts.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
