@@ -1,9 +1,10 @@
 // ---------- things you can change ----------
 
 let levels = {
-  easy:   { hearts: 5, seconds: 0 },    // 0 = no timer
-  normal: { hearts: 3, seconds: 0 },
-  hard:   { hearts: 2, seconds: 10 }
+  // seconds: 0 means no timer. tricks = how many trick questions out of the 20
+  easy:   { hearts: 5, seconds: 0,  tricks: 0 },
+  normal: { hearts: 3, seconds: 0,  tricks: 6 },
+  deadly: { hearts: 2, seconds: 10, tricks: 12 }
 };
 let questionsToWin = 20;
 let streakForHeart = 3;
@@ -43,10 +44,19 @@ function startGame(difficulty) {
   streak = 0;
   score = 0;
   questionNumber = 0;
-  deck = shuffle(facts);
+  deck = makeDeck();
   get("speech").innerText = "Begin.";
   showScreen("game");
   next();
+}
+
+// take some trick questions, fill up with ordinary ones, then mix them together
+function makeDeck() {
+  let tricks = shuffle(facts.filter(f => f.trick));
+  let ordinary = shuffle(facts.filter(f => !f.trick));
+  let chosen = tricks.slice(0, level.tricks);
+  chosen = chosen.concat(ordinary.slice(0, questionsToWin - level.tricks));
+  return shuffle(chosen);
 }
 
 // copy the facts, then swap each one with a random one
@@ -109,7 +119,7 @@ function updateInfo() {
   get("count").innerText = "Question " + questionNumber + " of " + questionsToWin + ". Streak: " + streak;
 }
 
-// ---------- timer (hard mode only) ----------
+// ---------- timer (deadly only) ----------
 
 function startTimer() {
   clearInterval(clock);
