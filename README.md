@@ -18,3 +18,5 @@ qrcode-generator, both MIT licensed.
 
 Film pictures can come from TMDB with your own key, which is kept in your browser and is not in this
 repository. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+`tiffany/` is a separate birthday quiz built on the same buzzers: sweets, film songs and British telly.
