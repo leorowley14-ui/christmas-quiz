@@ -3,10 +3,11 @@
 <title>Host's answers</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="app/style.css?v=1"></head>
+<link rel="stylesheet" href="app/style.css?v=2"></head>
 <body class="sheet"><h1>Host’s answers</h1><p>Players, no peeking!</p><div id="all"></div>
-<script src="app/net.js?v=1"></script><script src="app/content.js?v=1"></script><script>
+<script src="app/net.js?v=2"></script><script src="app/content.js?v=2"></script><script>
 const songs = SONGS.split('\n').map(x => { const [s, f] = x.split(' = '); return [s, f.split(' / ')]; });
-const rows = [['Songs from the movies', songs.map(([s, f]) => [s, f.length > 1 ? 'Any of these: ' + f.join('; ') : f[0]])], ['Sweet shop: Pick and mix', DRAW.map(d => ['', d.name])], ['Sweet shop: Cryptic sweets', SWEETS], ...Object.entries(SETS)];
+const rows = [['Songs from the movies', songs.map(([s, f]) => [s, f.length > 1 ? 'Any of these: ' + f.join('; ') : f[0]])], ...Object.entries(PHOTOS).map(([k, l]) => ['Sweet shop: ' + k, l.map(x => ['', x[0]])]), ['Sweet shop: Cryptic sweets', SWEETS], ...Object.entries(SETS)];
 document.querySelector('#all').innerHTML = '<p>Songs score 1 point, plus 1 for any film listed. If you change the song list in Set up, this page still shows the original.</p>' + rows.map(([t, l]) => `<h2>${esc(t)}</h2><ol>${l.map(([c, a]) => `<li>${c ? esc(c) + '<br>' : ''}<strong>${esc(a)}</strong></li>`).join('')}</ol>`).join('');
+document.querySelector('#all').insertAdjacentHTML('beforeend', '<h2>Photo credits</h2><ul>' + Object.values(PHOTOS).flat().map(([a, f, by, lic]) => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(a)}</a>: ${esc(by)}, ${esc(lic)}</li>`).join('') + '</ul>');
 </script></body></html>

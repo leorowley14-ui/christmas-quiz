@@ -5,7 +5,7 @@ const SETS = {
   'Telly 2': [['Crowning Road', 'Coronation Street'], ['Certain Mums Possess Them', "Some Mothers Do 'Ave 'Em"], ['Twelve Inches Inside the Tomb', 'One Foot in the Grave'], ['Totally Marvellous', 'Absolutely Fabulous'], ['Sightless Romantic Evening', 'Blind Date'], ['The Age Group Contest', 'The Generation Game'], ['Summit of the Fizzy Drinks', 'Top of the Pops'], ['Ascending Moisture', 'Rising Damp'], ['Sapphire Pete', 'Blue Peter'], ['Blokes Misbehaving', 'Men Behaving Badly']],
 };
 /* sweets and chocolate as cryptic clues: [clue, answer] */
-const SWEETS = [['The red planet', 'Mars'], ['A tall London bus', 'Double Decker'], ['Say it very quietly', 'Wispa'], ["Captain Bligh's ship", 'Bounty'], ['A very posh road', 'Quality Street'], ['A tiny wave', 'Ripple'], ['One single piece of snow', 'Flake'], ['Lunch on a blanket', 'Picnic'], ['Terribly clever people', 'Smarties'], ['Romantic organs', 'Love Hearts'], ['A healthy pudding', 'Fruit Salad'], ['A bird in a dinner jacket', 'Penguin'], ['A very small terrier', 'Yorkie'], ['A Valentine’s Day bouquet', 'Roses'], ['Our whole starry neighbourhood', 'Milky Way']];
+const SWEETS = [['The red planet', 'Mars'], ['King of the jungle', 'Lion'], ['A very posh road', 'Quality Street'], ['A tiny wave', 'Ripple'], ['Lunch on a blanket', 'Picnic'], ['Romantic organs', 'Love Hearts'], ['A healthy pudding', 'Fruit Salad'], ['A bird in a dinner jacket', 'Penguin'], ['A card game where you aim for 21', 'Black Jack'], ['A Valentine’s Day bouquet', 'Roses'], ['Somewhere to dance till 2am', 'Club'], ['Our whole starry neighbourhood', 'Milky Way'], ['Ringo Starr uses two of these', 'Drumstick'], ['A subject of conversation', 'Topic'], ['A wanderer with no fixed plans', 'Drifter']];
 /* film songs, one per line: song – artist = every film that counts, separated by a slash */
 const SONGS = `Moon River – Audrey Hepburn = Breakfast at Tiffany's
 Stayin' Alive – Bee Gees = Saturday Night Fever / Airplane!
@@ -29,20 +29,40 @@ const CAROLS = [
   ['Ode to Joy', 150, 'E1 E1 F1 G1 G1 F1 E1 D1 C1 C1 D1 E1 E1.5 D.5 D2 E1 E1 F1 G1 G1 F1 E1 D1 C1 C1 D1 E1 D1.5 C.5 C2'],
   ['The Blue Danube', 170, 'C1 C1 E1 G1 G2 g1 g2 e1 e2 C1 C1 E1 G1 G2 g1 g2 f1 f2 B,1 B,1 D1 A1 A2 a1 a2 f1 f2'],
 ];
-/* sweets drawn for the picture round: no brands, just the sweets themselves */
-const _shine = (x, y, r = 10) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.6}" ry="${r}" fill="#fff" opacity=".75" transform="rotate(-30 ${x} ${y})"/>`;
-const DRAW = [
-  ['Jelly baby', '#7ccbe8', '<path d="M300 60c44 0 66 30 62 66 34 6 64 26 60 46-6 20-34 14-56 8 4 30 2 52 0 70 26 30 40 66 20 84-24 16-46-6-58-40h-56c-12 34-34 56-58 40-20-18-6-54 20-84-2-18-4-40 0-70-22 6-50 12-56-8-4-20 26-40 60-46-4-36 18-66 62-66z" fill="#e5304f"/><path d="M330 68c26 12 34 34 32 58 34 6 64 26 60 46-6 20-34 14-56 8 4 30 2 52 0 70 26 30 40 66 20 84-24 16-46-6-58-40h-20c30-60 40-150 22-226z" fill="#b51c3b"/><circle cx="280" cy="112" r="7"/><circle cx="318" cy="112" r="7"/><path d="M282 136q17 14 34 0" stroke="#000" stroke-width="5" fill="none"/>' + _shine(268, 190)],
-  ['Lollipop', '#ffe08a', '<path d="M290 220h20v170h-20z" fill="#fff"/><path d="M302 220h8v170h-8z" fill="#d7dbe6"/><circle cx="300" cy="150" r="112" fill="#ff4f8b"/><path d="M300 150m0 0a28 28 0 0 1 28 28 56 56 0 0 1-84-28 84 84 0 0 1 140-28 112 112 0 0 1-40 124" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>' + _shine(240, 90, 12)],
-  ['Rhubarb and custard', '#bfe3b4', '<g transform="rotate(-14 300 200)"><rect x="160" y="112" width="280" height="176" rx="70" fill="#f7d44c"/><path d="M160 200h280v18a70 70 0 0 1-70 70H230a70 70 0 0 1-70-70z" fill="#e0315c"/><path d="M190 112" /><path d="M180 262q120 40 240 0" stroke="#b01c44" stroke-width="10" fill="none"/></g>' + _shine(232, 160, 14)],
-  ['Cola bottle', '#cfe6ff', '<g transform="rotate(16 300 200)"><path d="M272 40h56v66q0 24 22 48 22 26 22 60v104q0 38-40 38h-64q-40 0-40-38V214q0-34 22-60 22-24 22-48z" fill="#7a3a1c"/><path d="M228 220h144v98q0 38-40 38h-64q-40 0-40-38z" fill="#5a2610"/><path d="M272 40h56v40h-56z" fill="#e9c79a"/></g>' + _shine(286, 170)],
-  ['Fried egg sweet', '#f28fb1', '<path d="M150 210q-20-90 70-110 40-60 120-30 100-10 110 80 50 70-20 120-40 80-140 50-110 20-140-110z" fill="#fffaf0"/><path d="M430 150q70 70 0 120-40 80-140 50-90 16-126-60 160 70 266-110z" fill="#e8dcc8"/><circle cx="300" cy="196" r="66" fill="#ffc21f"/><path d="M340 144a66 66 0 0 1-80 104q90 10 80-104" fill="#f09c00"/>' + _shine(276, 172)],
-  ['Flying saucer', '#5a4a9e', '<ellipse cx="300" cy="200" rx="210" ry="58" fill="#ffd1e8"/><path d="M190 196q0-92 110-92t110 92q-110 40-220 0" fill="#fff0f8"/><path d="M196 214q104 34 208 0-10 82-104 82t-104-82" fill="#f5a5cf"/><path d="M90 200q210 70 420 0" fill="none" stroke="#e07fb3" stroke-width="6"/>' + _shine(256, 144)],
-  ['Liquorice allsort', '#ff9ec4', '<g transform="rotate(-8 300 200)"><path d="M190 110l200-30 50 44-200 34z" fill="#ffd95a"/><path d="M190 110l50 48v170l-50-48z" fill="#d89a10"/><path d="M240 158l200-34v170l-200 34z" fill="#ffcf3a"/><path d="M190 152l50 46v44l-50-46zM240 198l200-34v44l-200 34z" fill="#1d1420"/><path d="M190 224l50 46v20l-50-46zM240 270l200-34v20l-200 34z" fill="#1d1420"/></g>'],
-  ['Toffee apple', '#2f8f7a', '<path d="M290 20h20v130h-20z" fill="#ecd2a2"/><path d="M300 110c60-40 150-10 140 90-6 90-60 160-110 150-20-6-40-6-60 0-50 10-104-60-110-150-10-100 80-130 140-90z" fill="#c8102e"/><path d="M380 100c60 30 66 60 60 100-6 90-60 160-110 150 60-60 90-150 50-250" fill="#8d0a1f"/><path d="M190 350q110 30 220 0l10 20H180z" fill="#a80d26"/>' + _shine(222, 176, 16)],
-  ['Stick of rock', '#8fd6f2', '<g transform="rotate(-24 300 200)"><rect x="60" y="150" width="440" height="100" fill="#ff5f9e"/><rect x="60" y="214" width="440" height="36" fill="#d93a7c"/><ellipse cx="60" cy="200" rx="24" ry="50" fill="#d93a7c"/><ellipse cx="500" cy="200" rx="30" ry="50" fill="#fff"/><ellipse cx="500" cy="200" rx="24" ry="41" fill="none" stroke="#e01f3d" stroke-width="7" stroke-dasharray="12 9"/><rect x="80" y="166" width="360" height="12" rx="6" fill="#fff" opacity=".6"/></g>'],
-  ['Foam shrimp', '#3f7fc0', '<path d="M430 120q-60-70-170-40-110 40-100 140 14 110 130 110 70 0 90-50-60 14-90-10 70 10 96-34-60 4-84-22 60 10 96-28-40-4-52-22 46 10 84-44z" fill="#ff9bb8"/><path d="M160 220q14 110 130 110 70 0 90-50-60 14-90-10-90 10-130-50" fill="#ee7199"/><circle cx="372" cy="112" r="8" fill="#5a1a30"/><path d="M200 150q30 10 40 40M180 200q34 4 50 34M196 262q30-4 50 14" stroke="#e8658f" stroke-width="8" fill="none" stroke-linecap="round"/>'],
-].map(([name, bg, b]) => ({ name, src: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 600 400"><rect width="600" height="400" fill="${bg}"/>${b}</svg>`) }));
+/* photos from Wikimedia Commons, all free to reuse with credit: [answer, file name, photographer, licence] */
+const PHOTOS = {
+  'Sweet jar': [
+    ['Jelly babies', 'Jelly babies.jpg', 'father_jack on Flickr', 'CC BY 2.0'],
+    ['Pear drops', 'Pear drops.jpg', 'Kate Hopkins', 'CC BY 2.0'],
+    ['Smarties', 'Smarties-UK-Candies.jpg', 'Evan-Amos', 'CC0'],
+    ['Mint humbugs', 'Mint humbugs.jpg', 'Ka Faraq Gatri', 'CC BY-SA 3.0'],
+    ['Liquorice allsorts', 'Liquorice allsorts 2010.jpg', 'Ali K', 'CC BY-SA 3.0'],
+    ['Toffee apples', 'Red Toffee Apples - panoramio.jpg', 'Public Domain Photos', 'CC BY 3.0'],
+    ['Sherbet lemons', 'Sherbet lemons 1.jpg', 'Mx. Granger', 'CC0'],
+    ['Wine gums', 'Maynards-Wine-Gums.jpg', 'Evan-Amos', 'CC0'],
+    ['Cinder toffee (or honeycomb)', 'Cinder Toffee.jpg', 'Londonsista', 'Public domain'],
+    ['Barley sugar', 'Barley sugar travel sweets.jpg', 'Ajsimpkin', 'CC BY-SA 4.0'],
+    ['Edinburgh rock', 'Edinburgh Rock.jpg', 'Mebanana', 'Public domain'],
+  ],
+  'Chocolate bars': [
+    ['Maltesers', 'Maltesers-Pile-and-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Crunchie', 'Cadbury-Crunchie-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Walnut Whip', 'Walnut-Whip-Split.jpg', 'Evan-Amos', 'CC0'],
+    ['Flake', 'Cadbury-Flake-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Bounty', 'Bounty-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Curly Wurly', 'Curly-Wurly-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Creme Egg', 'Cadbury-Creme-Egg-Whole-&-Split.jpg', 'Evan-Amos', 'CC0'],
+    ['Double Decker', 'Cadbury-Double-Decker-Split.jpg', 'Evan-Amos', 'CC BY-SA 3.0'],
+    ['Toblerone', 'Toblerone-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Kit Kat', 'Kit-Kat-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ["Fry's Turkish Delight", 'Frys-Turkish-Delight-Split.jpg', 'Evan-Amos', 'CC0'],
+    ['Aero', 'Aero-Bar-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ["Tunnock's Caramel Wafer", 'Tunnocks-Caramel-Wafer-Split.jpg', 'Evan-Amos', 'CC0'],
+    ['Wispa', 'Wispa-Split.jpg', 'Evan-Amos', 'Public domain'],
+    ['Yorkie', 'Yorkie split (13405969595).jpg', 'Bodo', 'CC BY 2.0'],
+  ],
+};
+const photoUrl = f => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=1280`;
 /* pictures for the three games */
 const art = (bg, b) => `<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" style="background:${bg}" aria-hidden="true"><rect width="600" height="400" fill="${bg}"/>${b}</svg>`;
 const PICS = {

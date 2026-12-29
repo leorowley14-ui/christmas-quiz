@@ -1,7 +1,7 @@
 (async () => {
 const $ = s => document.querySelector(s), MAX = 12, WAIT = 300;
 const GAMES = {
-  pic: { name: 'Sweet shop', type: 'buzz', one: 'Sweet', how: 'Name the sweet or chocolate. Buzz the moment you know it: 3 points early, 1 point late.', about: 'Classic British sweets and chocolate. Buzz early for 3 points, late for 1.' },
+  pic: { name: 'Sweet shop', type: 'buzz', one: 'Sweet', how: 'Name the sweet or chocolate as the photo sharpens. Buzz the moment you know it: 3 points early, 1 point late.', about: 'Classic British sweets and chocolate. Buzz early for 3 points, late for 1.' },
   mus: { name: 'Songs from the movies', type: 'buzz', one: 'Song', how: 'Buzz and name the song for 1 point. Then name a film it’s in for 1 more.', about: '1 point for the song, and 1 more if you can name a film it’s in.' },
   titles: { name: 'Lost in translation', type: 'write', one: 'Show', how: 'Classic British telly with every word swapped. Type the real show on your phone.', about: 'Classic British telly with every word swapped. Type the real show.' },
 };
@@ -31,7 +31,7 @@ const songList = () => P.songs.split('\n').map(x => x.trim()).filter(Boolean).ma
 const ownSongs = () => songList().map(x => ({ a: x.a, films: x.films, ext: true }));
 const ownClues = () => P.own.split('\n').map(l => l.split('=').map(x => x.trim())).filter(x => x[0] && x[1]).map(pair);
 function sets(g) {
-  if (g === 'pic') return { ...(mine('pic').length ? { 'Your logos': mine('pic') } : {}), 'Pick and mix': DRAW.map(d => ({ a: d.name, src: d.src })), 'Cryptic sweets': SWEETS.map(pair) };
+  if (g === 'pic') return { ...(mine('pic').length ? { 'Your pictures': mine('pic') } : {}), ...Object.fromEntries(Object.entries(PHOTOS).map(([k, l]) => [k, l.map(([a, f]) => ({ a, src: photoUrl(f) }))])), 'Cryptic sweets': SWEETS.map(pair) };
   if (g === 'mus') return { ...(mine('mus').length ? { 'Your tracks': tracks() } : {}), ...(ownSongs().length ? { [OWN]: ownSongs() } : {}) };
   return { ...(ownClues().length ? { 'Your clues': ownClues() } : {}), ...Object.fromEntries(Object.entries(SETS).map(([k, l]) => [k, l.map(pair)])) };
 }
@@ -185,7 +185,7 @@ function load(i) {
 }
 function prepare() {
   const it = item(), q = G.q;
-  if (G.game === 'pic' && it.src) { const im = new Image(); im.onload = () => { if (G.q >= q && item().src === it.src) { img = im; paint(); } }; im.src = it.src; const nx = list()[G.i + 1]; if (nx?.src) new Image().src = nx.src; }
+  if (G.game === 'pic' && it.src) { const im = new Image(); im.onload = () => { if (G.q >= q && item().src === it.src) { img = im; paint(); } }; im.onerror = () => { if (item().src === it.src) say2('That photo would not load. Press N to skip it.'); }; im.src = it.src; const nx = list()[G.i + 1]; if (nx?.src) new Image().src = nx.src; }
   if (G.game === 'mus') { if (it.src) { au = new Audio(it.src); au.currentTime = it.start || 0; const a = au; a.onended = () => { if (au === a) { halt(); draw(); } }; } else if (it.n) notes = parse(it.n); }
 }
 function showAnswer() {
@@ -352,7 +352,7 @@ const su = $('#setup'); let msg = ''; const say = t => { msg = t; if (su.open) d
 function drawSetup() {
   const y = su.scrollTop, li = k => ordered(k).map((m, i, all) => `<div class="it">${k === 'pic' ? `<img src="${m.src}" alt="">` : `<b class="no">${i + 1}</b>`}<input id="m${m.id}" data-m="${m.id}" value="${esc(m.name)}" aria-label="Answer">${k === 'mus' ? `<input class="s" id="s${m.id}" data-s="${m.id}" type="number" min="0" value="${m.start || 0}" aria-label="Start at, in seconds"> sec <button data-up="${m.id}" aria-label="Move ${esc(m.name)} up" ${i ? '' : 'disabled'}>↑</button><button data-down="${m.id}" aria-label="Move ${esc(m.name)} down" ${i + 1 < all.length ? '' : 'disabled'}>↓</button>` : ''}<button data-del="${m.id}">Remove</button></div>`).join('');
   su.innerHTML = `<div class="bar"><h2>Set up</h2><button class="go" data-x="close">Done</button></div><p>Do this before the TV is plugged in, as answers show here. Everything you add stays in this browser on this computer and is never uploaded.</p><p id="err" role="status">${esc(msg)}</p>
-<section><h3>Sweet and chocolate logos</h3><p>Choose as many images as you like. Name each one with its answer. Pick ones without the name on, or crop it off first.</p>${li('pic')}<input type="file" id="fpic" accept="image/*" multiple aria-label="Add pictures"></section>
+<section><h3>Your own sweet pictures</h3><p>Optional: the quiz already has 26 photos. Name each one with its answer.</p>${li('pic')}<input type="file" id="fpic" accept="image/*" multiple aria-label="Add pictures"></section>
 <section><h3>Music tracks</h3><p>Add MP3 or WAV files. Set the second where each clip should begin. They play in the order shown here.</p>${mine('mus').length > 1 ? '<div class="row left"><button data-x="match">Match the song list</button></div>' : ''}${li('mus')}<input type="file" id="fmus" accept="audio/*" multiple aria-label="Add music"></section>
 <section><h3>Song list and films</h3><p>One per line, in playing order: song – artist = film. Put a slash between films if there is more than one. Your music tracks use this list too, for their titles and films.</p><textarea id="songs">${esc(P.songs)}</textarea></section>
 <section><h3>Your own title clues</h3><p>One per line: the clue, an equals sign, then the answer.</p><textarea id="own" placeholder="Just Jokers and Ponies = Only Fools and Horses">${esc(P.own)}</textarea></section>
@@ -377,7 +377,7 @@ su.addEventListener('close', () => { if (G.view === 'game' && (G.phase === 'read
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('dialog')) return; const d = b.dataset;
   if (d.a) act[d.a]();
-  else if (d.game) { G.game = d.game; G.view = 'intro'; G.set = Object.keys(sets(d.game))[0]; G.q++; update(); swoosh(); }
+  else if (d.game) { G.game = d.game; G.view = 'intro'; if (d.game === 'pic') Object.values(PHOTOS).flat().forEach(([, f]) => { new Image().src = photoUrl(f); }); G.set = Object.keys(sets(d.game))[0]; G.q++; update(); swoosh(); }
   else if (d.cycle) { const p = find(d.cycle), all = Object.keys(CAST), f = free(); for (let i = 1; p && i <= all.length; i++) { const a = all[(all.indexOf(p.av) + i) % all.length]; if (f.includes(a)) { p.av = a; break; } } hop = d.cycle; beep(780, .1); update(); }
   else if (d.set) { G.set = d.set; load(0); }
   else if (d.rm) { G.players = G.players.filter(p => p.pub !== d.rm); G.out = G.out.filter(x => x !== d.rm); delete G.ans[d.rm]; delete G.got[d.rm]; if (G.who === d.rm) { G.who = null; if (['buzzed', 'bonus'].includes(G.phase)) G.phase = 'done'; } update(); }
