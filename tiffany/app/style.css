@@ -192,3 +192,17 @@ body{transition:background-color .5s}
 .bells.all svg{animation:spin 2.4s linear infinite!important;transform-origin:50% 48%}.bells svg{overflow:visible}@keyframes spin{to{transform:rotate(360deg)}}
 .doors{max-height:640px;margin-block:auto;width:100%}
 .sheet em{font-style:normal;display:block}
+
+/* ---------- answer sheet round ---------- */
+.grid{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(clamp(90px,15vh,400px),1fr);gap:clamp(8px,.9vw,18px)}
+.tv button.cell{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;background:#fff;border:4px solid var(--sun);border-radius:18px;box-shadow:0 0 0 3px var(--ink)!important;display:grid;place-items:center}
+.tv button.cell:focus-visible{outline:4px solid var(--snow);outline-offset:4px}
+.cell img,.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6px}
+.tv button.cell.words{background:var(--deep);color:var(--snow)}.cell p{padding:.3em .5em .3em 2.6em;font:400 clamp(18px,1.75vw,40px)/1.15 Limelight,serif;text-align:center;text-wrap:balance}
+.num{position:absolute;left:0;top:0;z-index:1;background:var(--sun);color:var(--ink);font:800 clamp(20px,1.9vw,42px)/1 Outfit,sans-serif;padding:.25em .5em;border-radius:0 0 14px 0;min-width:1.9em;text-align:center}
+.stage.white{background:#fff}.stage .num{font-size:clamp(28px,3.4vw,72px)}
+.how-far{padding:.35em .7em;gap:.5em}.how-far span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.how-far b{font-weight:800}
+#sheet{width:100%;margin:0;gap:12px}#sheet label{display:flex;align-items:flex-end;gap:10px}#sheet label>b{flex:0 0 1.9em;height:56px;display:grid;place-items:center;background:var(--sun);color:var(--ink);border-radius:14px;font-size:22px}
+#sheet span{flex:1;display:grid;gap:4px}#sheet i{font-style:normal;font-size:19px}
+#sheet:not([hidden])~#hint{position:sticky;bottom:0;background:var(--deep);border-radius:14px;padding:10px}
+#sheet input{scroll-margin:90px 0 110px}#sheet:not([hidden]){padding-bottom:12px}

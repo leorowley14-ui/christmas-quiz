@@ -1,20 +1,20 @@
 (async () => {
 const $ = s => document.querySelector(s), MAX = 12, WAIT = 300;
 const GAMES = {
-  pic: { name: 'Sweet shop', type: 'buzz', one: 'Sweet', how: 'Name the sweet or chocolate as the photo sharpens. Buzz the moment you know it: 3 points early, 1 point late.', about: 'Classic British sweets and chocolate. Buzz early for 3 points, late for 1.' },
+  pic: { name: 'Sweet shop', type: 'sheet', one: 'Sweet', how: 'Name every sweet and chocolate on the screen. Take your time: we’ll mark them all together at the end.', about: 'Name the classic British sweets and chocolate. No rush: marked together at the end.' },
   mus: { name: 'Songs from the movies', type: 'buzz', one: 'Song', how: 'Buzz and name the song for 1 point. Then name a film it’s in for 1 more.', about: '1 point for the song, and 1 more if you can name a film it’s in.' },
   titles: { name: 'Lost in translation', type: 'write', one: 'Show', how: 'Classic British telly with every word swapped. Type the real show on your phone.', about: 'Classic British telly with every word swapped. Type the real show.' },
 };
 const OWN = 'Play your own music';
 
 /* ---------- saved state. The TV decides everything; phones only ask ---------- */
-const blank = () => ({ code: Net.newCode(), players: [], q: 1, view: 'lobby', game: null, set: '', i: 0, phase: 'open', who: null, out: [], ans: {}, got: {}, worth: 0, played: {}, best: null });
-let G = store.get('tq-tv2', null); if (!G?.code || !Array.isArray(G.players)) G = blank();
-let P = { own: '', secs: 40, songs: SONGS, order: [], ...store.get('tq-prefs', {}) };
+const blank = () => ({ code: Net.newCode(), players: [], q: 1, view: 'lobby', game: null, set: '', i: 0, phase: 'open', who: null, out: [], ans: {}, got: {}, worth: 0, played: {}, best: null, sheets: {} });
+let G = store.get('tq-tv2', null); if (!G?.code || !Array.isArray(G.players)) G = blank(); G.sheets ??= {};
+let P = { own: '', songs: SONGS, order: [], ...store.get('tq-prefs', {}) };
 const save = () => store.set('tq-tv2', G), savePrefs = () => store.set('tq-prefs', P);
 let net = null, up = false, v = 0, undo = [], openAt = 0, buzzes = [], picking = null;
 /* things that only live while a question is on screen */
-let run = false, prog = 0, secs = 0, note = 0, notes = null, img = null, au = null, raf = 0, last = 0, timer = 0;
+let run = false, secs = 0, note = 0, notes = null, zoom = -1, au = null, raf = 0, last = 0, timer = 0;
 
 /* ---------- pictures and music kept in this browser ---------- */
 let media = [], DB = null;
@@ -48,7 +48,7 @@ const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd
 const pts = n => `${n} ${n === 1 ? 'point' : 'points'}`;
 const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const either = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' or ' + l.at(-1);
-const snap = () => { undo.push(JSON.stringify(G.players.map(p => [p.pub, p.score, p.by]))); if (undo.length > 40) undo.shift(); };
+const snap = () => { undo.push(JSON.stringify([G.players.map(p => [p.pub, p.score, p.by]), G.got, G.q])); if (undo.length > 40) undo.shift(); };
 function give(pub, d, key = G.view === 'game' ? G.game : 'extra') { const p = find(pub); if (!p) return; d = Math.max(-p.score, d); p.score += d; (p.by ??= {})[key] = (p.by[key] || 0) + d; }
 const free = () => Object.keys(CAST).filter(a => !G.players.some(p => p.av === a));
 function dress(p, want) { const f = free(); if (CAST[want] && (f.includes(want) || p.av === want)) p.av = want; else if (!CAST[p.av]) p.av = f[Math.random() * f.length | 0] || 'sprout'; }
@@ -66,11 +66,15 @@ function distance(a, b) {
   }
   return D[a.length][b.length];
 }
-const ALSO = { "Some Mothers Do 'Ave 'Em": ['Some Mothers Do Have Them'], 'Absolutely Fabulous': ['Ab Fab'], 'Last of the Summer Wine': ['Last of the Summer Wines'], 'Are You Being Served?': ['Are You Being Served'], 'The Generation Game': ['Bruce Forsyth and the Generation Game'], 'Coronation Street': ['Corrie'], 'Only Fools and Horses': ['Only Fools'] };
+const ALSO = { "Some Mothers Do 'Ave 'Em": ['Some Mothers Do Have Them'], 'Absolutely Fabulous': ['Ab Fab'], 'Last of the Summer Wine': ['Last of the Summer Wines'], 'Are You Being Served?': ['Are You Being Served'], 'The Generation Game': ['Bruce Forsyth and the Generation Game'], 'Coronation Street': ['Corrie'], 'Only Fools and Horses': ['Only Fools'],
+  'Jelly babies': ['Jelly baby'], 'Mint humbugs': ['Humbugs'], 'Liquorice allsorts': ['Allsorts', 'Licorice allsorts'], 'Toffee apples': ['Candy apples'], 'Sherbet lemons': ['Lemon sherbets', 'Sherbert lemons'], 'Cinder toffee (or honeycomb)': ['Honeycomb', 'Honeycomb toffee'], 'Barley sugar': ['Barley sugar sweets', 'Barley sweets'],
+  Crunchie: ['Crunchy'], Yorkie: ['Yorky'], Wispa: ['Whisper'], 'Walnut Whip': ['Walnut whirl'], "Fry's Turkish Delight": ['Turkish Delight'], "Tunnock's Caramel Wafer": ['Caramel wafer', 'Tunnocks', 'Tunnocks wafer'] };
 function right(given, answer) {
   const g = plain(given); if (!g) return false;
   const ways = [answer, answer.replace(/\(.*?\)/g, ''), ...(answer.match(/\((.*?)\)/g) || []), answer.split(' – ')[0], ...(ALSO[answer] || [])].map(plain).filter(Boolean);
-  return ways.some(w => distance(g, w) <= (w.length < 4 ? 0 : Math.max(1, Math.floor(w.length / 6))));
+  /* "Cadbury's Flake" and "Mars bar" count too */
+  const said = [g, g.replace(/^(cadburys?|nestles?|rowntrees|maynards|bassetts)(?=.)/, ''), g.replace(/(?<=.{3})(bars?|sweets?)$/, '')];
+  return ways.some(w => said.some(g => distance(g, w) <= (w.length < 4 ? 0 : Math.max(1, Math.floor(w.length / 6)))));
 }
 
 /* ---------- music tracks in the same order as the song list ---------- */
@@ -101,12 +105,13 @@ function screen() {
   if (G.view === 'lobby') return { k: 'lobby' };
   if (G.view !== 'game') return { k: 'wait', t: 'Get ready', h: 'The host is choosing a game' };
   const it = item(), k = kind(), done = G.phase === 'done';
+  if (k === 'sheet') return G.phase === 'open' ? { k, th: G.game, phase: 'open', sid: sheet().id, n: list().length, cl: list().map(x => x.c || ''), one: GAMES[G.game].one } : { k: 'marked', th: G.game, phase: G.phase, i: G.i, h: `${GAMES[G.game].one} ${G.i + 1} of ${list().length}`, a: done ? it.a : '' };
   return { k, th: G.game, phase: G.phase, song: G.phase === 'bonus' ? it.a : '', f: done && it.films?.length ? either(it.films) : '', h: `${GAMES[G.game].name}, ${G.i + 1} of ${list().length}`, c: k === 'write' || k === 'vote' ? it.c : '', a: done ? it.a : '' };
 }
 function push() {
   v = Math.max(v + 1, Date.now());
   net?.send({ t: 's', v, q: G.q, who: G.who, out: G.out, age: G.phase === 'open' ? Math.round(performance.now() - openAt) : 0, ui: screen(),
-    players: G.players.map(p => ({ pub: p.pub, av: p.av, name: p.name, score: p.score, n: G.ans[p.pub]?.n || 0, got: G.phase === 'done' ? G.got[p.pub] || 0 : 0, place: place(p) })) });
+    players: G.players.map(p => ({ pub: p.pub, av: p.av, name: p.name, score: p.score, n: (G.view === 'game' && kind() === 'sheet' ? sheet().ans : G.ans)[p.pub]?.n || 0, got: G.phase === 'done' ? G.got[p.pub] || 0 : 0, place: place(p) })) });
 }
 function update() { save(); push(); draw(); }
 function hear(m) {
@@ -120,6 +125,12 @@ function hear(m) {
   if (!p || p.id !== m.id) return push(); // unknown phone: the list tells it so
   if (m.t === 'av') { if (G.view === 'lobby' && m.av !== p.av) { dress(p, m.av); if (p.av === m.av) { hop = p.pub; beep(780, .1); } return update(); } return; }
   const back = !here(p); p.seen = Date.now(); if (back) { push(); draw(); }
+  if (m.t === 'sheet') {
+    /* answers typed just before marking began still count, until the first one is revealed */
+    if (G.view !== 'game' || kind() !== 'sheet' || !Array.isArray(m.v)) return; const sh = sheet(); if (m.sid !== sh.id || Object.keys(sh.told).length) return;
+    const n = Number(m.n) || 1; if (sh.ans[p.pub]?.n >= n) return push();
+    sh.ans[p.pub] = { n, v: m.v.slice(0, list().length).map(x => String(x ?? '').trim().slice(0, 60)) }; if (G.phase === 'mark') G.ans = answersFor(G.i); return update();
+  }
   if (G.view !== 'game' || G.phase !== 'open' || m.q !== G.q) return;
   if (m.t === 'buzz' && kind() === 'buzz' && !G.out.includes(p.pub) && !buzzes.some(b => b.pub === p.pub)) take(p.pub, Number(m.el));
   if (m.t === 'ans' && kind() !== 'buzz') {
@@ -129,7 +140,7 @@ function hear(m) {
 }
 
 /* ---------- questions with buzzers ---------- */
-const worth = () => G.game === 'pic' ? (prog < 1 / 3 ? 3 : prog < 2 / 3 ? 2 : 1) : 1;
+const worth = () => 1;
 /* Wait a moment after the first buzz, then give it to whoever reacted fastest */
 function take(pub, el) {
   if (!buzzes.length) G.worth = worth();
@@ -149,7 +160,6 @@ function start() {
 function halt() { run = false; clearTimeout(timer); au?.pause(); }
 function tick(t) {
   if (!run) return; const dt = Math.min(1, Math.max(0, (t - last) / 1000)); last = t; secs += dt;
-  if (G.game === 'pic') { prog = Math.min(1, prog + dt / P.secs); paint(); if (prog >= 1) { run = false; draw(); } }
   live(); if (run) raf = requestAnimationFrame(tick);
 }
 const parse = s => s.split(' ').map(n => { const [, l, a, o, b] = n.match(/^([A-Ga-g])([#-]?)(,?)([\d.]+)$/); return { m: (l >= 'a' ? 72 : 60) + { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[l.toLowerCase()] + (a === '#' ? 1 : a === '-' ? -1 : 0) - (o ? 12 : 0), b: +b }; });
@@ -160,32 +170,32 @@ function beat() {
   if (b) { b.classList.remove('on'); b.getBoundingClientRect(); b.classList.add('on'); }
   note++; timer = setTimeout(beat, d * 1000);
 }
-let small, mid;
-function paint() {
-  const cv = $('#cv'); if (!cv || !img) return; const p = G.phase === 'done' ? 1 : prog, W = 1200, H = Math.round(W * img.naturalHeight / img.naturalWidth) || 800;
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const c = cv.getContext('2d');
-  if (p >= 1) { c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, W, H); cv.style.filter = ''; return; }
-  small ??= document.createElement('canvas'); mid ??= document.createElement('canvas');
-  const w = Math.min(W, Math.round(7 * 1.17 ** Math.floor(p * 24))), h = Math.max(1, Math.round(w * H / W)), mw = Math.min(W, w * 4), mh = Math.max(1, Math.round(mw * H / W));
-  mid.width = mw; mid.height = mh; let q = mid.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(img, 0, 0, mw, mh);
-  small.width = w; small.height = h; q = small.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(mid, 0, 0, w, h);
-  c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, W, H); cv.style.filter = `blur(${((1 - p) * 7).toFixed(1)}px)`;
-}
 /* the parts that change many times a second */
 function live() {
   const w = $('#worth'); if (w) { const t = pts(G.phase === 'open' && !buzzes.length ? worth() : G.worth) + (G.game === 'mus' ? ` · ${Math.floor(secs)}s` : ''); if (w.textContent !== t) w.textContent = t; }
-  const b = $('#pb'); if (b) b.style.width = prog * 100 + '%';
 }
 
 /* ---------- moving through a game ---------- */
+/* ---------- answer sheets: everything on screen at once, marked together afterwards ---------- */
+const sheet = () => G.sheets[G.set] ??= { id: Net.randomId().slice(0, 8), ans: {}, marks: {}, told: {} };
+const answersFor = i => Object.fromEntries(Object.entries(sheet().ans).map(([p, a]) => [p, { n: a.n, v: a.v[i] || '' }]));
+const filled = p => (sheet().ans[p.pub]?.v || []).filter(Boolean).length;
+const keep = () => { if (G.view === 'game' && kind() === 'sheet' && G.phase === 'done') sheet().marks[G.i] = G.got; };
+function openSheet() {
+  halt(); clearPick(); zoom = -1; list(); const told = sheet().told, n = list().length;
+  if (Object.keys(told).length) { let i = 0; while (told[i] && i < n - 1) i++; return markAt(i); }
+  Object.assign(G, { i: 0, q: G.q + 1, who: null, out: [], ans: {}, got: {}, phase: 'open' }); update();
+}
+function markAt(i) { const sh = sheet(); zoom = -1; Object.assign(G, { i, q: G.q + 1, who: null, out: [], ans: answersFor(i), got: sh.marks[i] || {}, phase: sh.told[i] ? 'done' : 'mark' }); update(); }
+
 function load(i) {
-  halt(); clearPick(); prog = secs = note = 0; img = au = notes = null;
+  if (kind() === 'sheet') return openSheet();
+  halt(); clearPick(); secs = note = 0; au = notes = null;
   Object.assign(G, { i, q: G.q + 1, who: null, out: [], ans: {}, got: {}, worth: 0, el: null, phase: kind() === 'buzz' ? 'ready' : 'open' });
   openAt = performance.now(); prepare(); update();
 }
 function prepare() {
-  const it = item(), q = G.q;
-  if (G.game === 'pic' && it.src) { const im = new Image(); im.onload = () => { if (G.q >= q && item().src === it.src) { img = im; paint(); } }; im.onerror = () => { if (item().src === it.src) say2('That photo would not load. Press N to skip it.'); }; im.src = it.src; const nx = list()[G.i + 1]; if (nx?.src) new Image().src = nx.src; }
+  const it = item();
   if (G.game === 'mus') { if (it.src) { au = new Audio(it.src); au.currentTime = it.start || 0; const a = au; a.onended = () => { if (au === a) { halt(); draw(); } }; } else if (it.n) notes = parse(it.n); }
 }
 function showAnswer() {
@@ -193,10 +203,11 @@ function showAnswer() {
   if (k === 'buzz') G.who = null;
   else {
     snap();
-    if (k === 'write') G.players.forEach(p => { if (right(G.ans[p.pub]?.v || '', it.a)) G.got[p.pub] = 1; });
+    if (k === 'write' || k === 'sheet') G.players.forEach(p => { if (right(G.ans[p.pub]?.v || '', it.a)) G.got[p.pub] = 1; });
     if (k === 'vote') G.players.forEach(p => { if (G.ans[p.pub]?.v === it.a) G.got[p.pub] = 1; });
     if (k === 'year') { const d = G.players.map(p => { const y = G.ans[p.pub]?.v; return /^\d{4}$/.test(y || '') ? Math.abs(y - it.a) : Infinity; }), m = Math.min(...d); if (m < Infinity) d.forEach((x, i) => { if (x === m) G.got[G.players[i].pub] = m ? 2 : 3; }); }
     for (const [pub, n] of Object.entries(G.got)) give(pub, n);
+    if (k === 'sheet') { sheet().told[G.i] = 1; keep(); }
     if (Object.keys(G.got).length) chime(true);
   }
   update();
@@ -208,20 +219,24 @@ const act = {
   home() { halt(); clearPick(); G.view = 'home'; G.q++; update(); },
   setup() { halt(); openSetup(); },
   go() { run = false; openBuzz(); },
-  toggle() { if (run) halt(); else { if (prog >= 1) prog = 0; start(); } draw(); },
+  toggle() { if (run) halt(); else start(); draw(); },
   answer: showAnswer,
   yes() { snap(); const n = G.worth, p = find(G.who); give(G.who, n); G.got = { [G.who]: n }; G.phase = item().films?.length ? 'bonus' : 'done'; if (p && G.el != null && (!G.best || G.el < G.best.el)) G.best = { el: G.el, name: p.name }; chime(true); update(); },
   film() { snap(); give(G.who, 1); G.got[G.who] += 1; G.phase = 'done'; chime(true); update(); },
   nofilm() { G.phase = 'done'; chime(false); update(); },
-  no() { G.out.push(G.who); chime(false); if (G.players.every(p => G.out.includes(p.pub))) return showAnswer(); openBuzz(!item().ext && prog < 1); },
+  no() { G.out.push(G.who); chime(false); if (G.players.every(p => G.out.includes(p.pub))) return showAnswer(); openBuzz(!item().ext); },
   cancel() { openBuzz(false); },
-  next() { if (G.i + 1 < list().length) return load(G.i + 1); halt(); G.played[G.game] = 1; G.view = 'board'; G.q++; update(); swoosh(); },
-  prev() { if (G.i) load(G.i - 1); },
+  mark() { const slow = G.players.filter(p => !p.manual && filled(p) < list().length).map(p => esc(p.name)); ask('Everyone finished?', `<p>${slow.length ? `Still some gaps: ${and(slow)}. ` : ''}Phones lock, then you go through the answers together.</p>`, 'Start marking', () => { zoom = -1; markAt(0); swoosh(); }); },
+  small() { zoom = -1; draw(); },
+  bigger() { zoom = (zoom + 1) % list().length; draw(); },
+  before() { zoom = (zoom < 1 ? list().length : zoom) - 1; draw(); },
+  next() { const sh = kind() === 'sheet'; if (G.i + 1 < list().length) return sh ? markAt(G.i + 1) : load(G.i + 1); if (sh) delete G.sheets[G.set]; halt(); G.played[G.game] = 1; G.view = 'board'; G.q++; update(); swoosh(); },
+  prev() { if (kind() === 'sheet') return G.i ? markAt(G.i - 1) : Object.keys(sheet().told).length || openSheet(); if (G.i) load(G.i - 1); },
   shuffle() { const ids = list().map(m => m.id), set = new Set(ids); for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[ids[i], ids[j]] = [ids[j], ids[i]]; } P.order = [...P.order.filter(x => !set.has(x)), ...ids]; savePrefs(); load(0); say2('Shuffled'); },
   finish() { ask('Finish the quiz?', '<p>This shows the final leaderboard on the TV and everyone’s place on their phone. You can still go back.</p>', 'Show the leaderboard', () => { halt(); G.view = 'final'; G.q++; shown = ''; update(); drums(); }); },
-  undo() { const u = undo.pop(); if (u) { JSON.parse(u).forEach(([pub, s, by]) => { const p = find(pub); if (p) { p.score = s; p.by = by; } }); if (G.phase === 'done') G.got = {}; update(); } },
+  undo() { const u = undo.pop(); if (u) { const [who, got, q] = JSON.parse(u); who.forEach(([pub, s, by]) => { const p = find(pub); if (p) { p.score = s; p.by = by; } }); if (q === G.q) { G.got = got; keep(); } update(); } },
   add() { ask('Add someone without a phone', '<label>Name <input id="nm" maxlength="16" required></label>', 'Add', () => { const n = $('#nm').value; if (G.players.length < MAX && n.trim()) { const p = { pub: Net.randomId().slice(0, 10), id: Net.randomId(), name: unique(n), score: 0, by: {}, manual: true }; dress(p); G.players.push(p); hop = p.pub; } update(); }); },
-  again() { ask('Play again with the same people?', '<p>Everyone stays in the room and all scores go back to 0.</p>', 'Reset and play', () => { G.players.forEach(p => { p.score = 0; p.by = {}; }); undo = []; G.played = {}; G.best = null; G.view = 'home'; G.q++; update(); }); },
+  again() { ask('Play again with the same people?', '<p>Everyone stays in the room and all scores go back to 0.</p>', 'Reset and play', () => { G.players.forEach(p => { p.score = 0; p.by = {}; }); undo = []; G.played = {}; G.best = null; G.sheets = {}; G.view = 'home'; G.q++; update(); }); },
   fresh() { ask('Start a new quiz?', '<p>This clears the players and scores, and makes a new room code. Everyone will need to join again.</p>', 'Start again', () => { const old = net; halt(); G.players = []; push(); G = blank(); undo = []; setTimeout(() => old?.close(), 800); net = null; save(); connect(); draw(); }); },
   picture: savePicture,
   full() { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch(() => {}); } catch { /* not supported */ } },
@@ -247,11 +262,15 @@ function draw() {
     const now = [G.view, G.game, G.set, G.view === 'game' ? G.i : ''].join('|'); m.classList.toggle('enter', now !== scene); m.classList.toggle('told', now + G.phase !== scene + m.dataset.phase && G.phase === 'done'); scene = now; m.dataset.phase = G.phase;
     if (f && m.querySelector('#' + CSS.escape(f))) { const e = $('#' + CSS.escape(f)); e.focus(); try { e.setSelectionRange(c, c); } catch { /* not text */ } }
   }
-  hop = ''; paint(); live(); foot(); lobbyMusic();
+  hop = ''; live(); foot(); lobbyMusic();
 }
 function foot() {
   const buzz = G.view === 'game' && kind() === 'buzz', f = $('#foot');
   f.hidden = !G.players.length || ['final', 'board', 'intro', 'lobby'].includes(G.view);
+  if (G.view === 'game' && kind() === 'sheet' && G.phase === 'open') { /* while people write, show how far they have got instead of scores */
+    const n = list().length, h = G.players.map(p => { const d = filled(p); return `<div class="pl how-far ${d === n ? 'who1' : ''} ${here(p) ? '' : 'out'}">${face(p.av)}<span>${esc(p.name)}</span><b>${p.manual ? 'On paper' : d === n ? 'All done' : `${d} of ${n}`}</b></div>`; }).join('');
+    if (h !== footShown) { f.innerHTML = h; footShown = h; } return;
+  }
   const html = G.players.map((p, i) => `<div class="pl ${buzz && G.out.includes(p.pub) || !here(p) ? 'out' : ''} ${buzz && G.who === p.pub ? 'who1' : ''}"><button class="nm" data-buzz="${p.pub}">${face(p.av)}<span>${esc(p.name)}</span>${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button><button data-pt="-1" data-p="${p.pub}" aria-label="Take a point from ${esc(p.name)}">−</button><output id="sc${p.pub}">${p.score}</output><button data-pt="1" data-p="${p.pub}" aria-label="Give ${esc(p.name)} a point">+</button></div>`).join('');
   if (html !== footShown) { f.innerHTML = html; footShown = html; }
   G.players.forEach(p => { const o = $('#sc' + CSS.escape(p.pub)), from = was[p.pub]; was[p.pub] = p.score; if (o && from != null && from !== p.score && !f.hidden) countUp(o, from, p.score); });
@@ -284,29 +303,33 @@ function vHome() {
 function vGame() {
   const it = item(), l = list(), g = GAMES[G.game], k = g.type, ph = G.phase, S = Object.keys(sets(G.game)), w = find(G.who)?.name;
   const first = G.i === 0 && (ph === 'ready' || k !== 'buzz' && ph === 'open');
-  const head = `<div class="bar"><h2>${g.one} ${G.i + 1} of ${l.length}</h2>${S.length > 1 ? `<div class="sets">${S.map(n => `<button class="dim" data-set="${esc(n)}" aria-pressed="${n === G.set}">${esc(n)}</button>`).join('')}</div>` : ''}${first && l[0].id && l.length > 1 ? btn('shuffle', 'Shuffle order', '', '') : ''}
-${G.game === 'pic' ? `<label>Points run down over <select id="secs">${[20, 40, 60, 90].map(x => `<option value="${x}" ${x === P.secs ? 'selected' : ''}>${x} seconds</option>`).join('')}</select></label>` : ''}</div>`;
-  const nextL = G.i + 1 === l.length ? 'Finish round' : 'Next', back = btn('prev', 'Back', '', 'dim', !G.i);
+  const head = `<div class="bar"><h2>${g.one} ${G.i + 1} of ${l.length}</h2>${S.length > 1 ? `<div class="sets">${S.map(n => `<button class="dim" data-set="${esc(n)}" aria-pressed="${n === G.set}">${esc(n)}</button>`).join('')}</div>` : ''}${first && l[0].id && l.length > 1 ? btn('shuffle', 'Shuffle order', '', '') : ''}</div>`;
+  const nextL = G.i + 1 === l.length ? 'Finish round' : 'Next', back = btn('prev', k === 'sheet' && !G.i ? 'Back to answering' : 'Back', '', 'dim', !G.i && (k !== 'sheet' || !!Object.keys(sheet().told).length));
+  if (k === 'sheet' && ph === 'open') {
+    const show = (x, i) => x.src ? `<img src="${esc(x.src)}" alt="Sweet ${i + 1}">` : `<p>${esc(x.c)}</p>`, big = l[zoom];
+    return `${head.replace(/<h2>.*?<\/h2>/, `<h2>Name all ${l.length}</h2>`)}${big ? `<div class="stage photo ${big.src ? 'white' : ''}">${big.src ? show(big, zoom) : `<p class="clue">${esc(big.c)}</p>`}<b class="num">${zoom + 1}</b></div>` : `<div class="grid" style="--n:${l.length > 12 ? 5 : l.length > 6 ? 4 : 3}">${l.map((x, i) => `<button class="cell ${x.src ? '' : 'words'}" data-zoom="${i}" aria-label="Show sweet ${i + 1} bigger">${show(x, i)}<b class="num">${i + 1}</b></button>`).join('')}</div>`}
+<div class="row">${big ? btn('before', 'Previous', '←', '') + btn('small', 'Show them all', 'Esc', 'dim') + btn('bigger', 'Next', '→', '') : '<span class="tip">Click a sweet to make it bigger</span>'}${btn('mark', 'Mark the answers')}</div>`;
+  }
   if (k === 'buzz') {
-    const pic = G.game === 'pic', ready = ph === 'ready';
-    const stage = ready ? `<p>${it.c ? 'What sweet is this?' : pic ? 'Eyes on the screen' : it.ext ? 'Start the song, then press Space' : 'Ears at the ready'}</p>` : it.c ? `<p class="clue">${esc(it.c)}</p>` : pic ? '<canvas id="cv"></canvas>' : `<div class="bells ${(it.src || it.ext) && run ? 'all' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7].map(bell).join('')}</div>`;
+    const ready = ph === 'ready';
+    const stage = ready ? `<p>${it.ext ? 'Start the song, then press Space' : 'Ears at the ready'}</p>` : `<div class="bells ${(it.src || it.ext) && run ? 'all' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7].map(bell).join('')}</div>`;
     return `${head}<div class="stage">${stage}${ph === 'open' || ph === 'buzzed' ? '<span class="worth" id="worth"></span>' : ''}</div>
-${ph === 'done' ? `<div class="cap">${w ? face(find(G.who).av) : ''}<span>${esc(it.a)}${w ? ` – ${pts(G.got[G.who] || 0)} to ${esc(w)}!` : ''}${it.films?.length ? `<small>As heard in ${esc(either(it.films))}</small>` : ''}</span></div>` : ph === 'bonus' ? `<div class="cap green">${face(find(G.who)?.av)}<span>${esc(it.a)}<small>1 point! Now, which film is it from, ${esc(w || '')}?</small></span></div>` : ph === 'buzzed' ? `<div class="cap green">${face(find(G.who)?.av)}${esc(w || '')}!</div>` : pic ? '<div class="prog"><i id="pb"></i></div>' : ''}
+${ph === 'done' ? `<div class="cap">${w ? face(find(G.who).av) : ''}<span>${esc(it.a)}${w ? ` – ${pts(G.got[G.who] || 0)} to ${esc(w)}!` : ''}${it.films?.length ? `<small>As heard in ${esc(either(it.films))}</small>` : ''}</span></div>` : ph === 'bonus' ? `<div class="cap green">${face(find(G.who)?.av)}<span>${esc(it.a)}<small>1 point! Now, which film is it from, ${esc(w || '')}?</small></span></div>` : ph === 'buzzed' ? `<div class="cap green">${face(find(G.who)?.av)}${esc(w || '')}!</div>` : ''}
 <div class="row">${ph === 'bonus' ? btn('film', 'Right film', 'Y', 'yes') + btn('nofilm', 'Wrong film', 'X', 'dim') : ph === 'buzzed' ? btn('yes', 'Right', 'Y', 'yes') + btn('no', 'Wrong', 'X', 'dim') + btn('cancel', 'Not them', 'Esc', '')
   : back + (ready ? btn('go', 'Start', 'Space') : ph === 'open' ? btn('toggle', run ? 'Pause' : 'Carry on', 'Space') : '') + (ph === 'open' ? btn('answer', 'Show answer', 'R', '') : '') + btn('next', nextL, 'N', ph === 'done' ? 'go' : '')}</div>
 ${ph === 'open' && it.ext ? `<p class="tip">${run ? 'Someone buzzed? Pause the song, then mark it here.' : 'Play the song again, then press Space.'}</p>` : ''}`;
   }
   const done = ph === 'done', got = Object.keys(G.got).map(p => find(p)?.name).filter(Boolean);
-  const stage = k === 'year' ? `<dl class="facts">${[['In the news', it.news], ['UK Christmas number one', it.song], ['At the cinema', it.film]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : `<p class="clue ${it.c.length > 44 ? 'long' : ''}">${esc(it.c)}</p>`;
+  const stage = k === 'year' ? `<dl class="facts">${[['In the news', it.news], ['UK Christmas number one', it.song], ['At the cinema', it.film]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : it.src ? `<img src="${esc(it.src)}" alt="">` : `<p class="clue ${it.c.length > 44 ? 'long' : ''}">${esc(it.c)}</p>`;
   const cap = k === 'vote' ? `${it.a === 'Real' ? 'Real!' : 'Humbug!'} ${it.why}` : k === 'year' ? `${it.a}${got.length ? ` – ${and(got)} ${Object.values(G.got)[0] === 3 ? (got.length > 1 ? 'are' : 'is') + ' spot on!' : (got.length > 1 ? 'were' : 'was') + ' closest!'}` : ''}` : it.a;
   const chip = p => {
     const a = G.ans[p.pub]?.v;
-    if (done) return `<div class="${G.got[p.pub] ? 'ok' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? esc(a) : 'No answer'}</em>${k === 'write' ? `<button data-mark="${p.pub}">${G.got[p.pub] ? 'Mark wrong' : 'Mark right'}</button>` : G.got[p.pub] ? `<b>+${G.got[p.pub]}</b>` : ''}</div>`;
+    if (done) return `<div class="${G.got[p.pub] ? 'ok' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? esc(a) : p.manual ? 'On paper' : 'No answer'}</em>${k === 'write' || k === 'sheet' ? `<button data-mark="${p.pub}">${G.got[p.pub] ? 'Mark wrong' : 'Mark right'}</button>` : G.got[p.pub] ? `<b>+${G.got[p.pub]}</b>` : ''}</div>`;
     if (p.manual && k === 'vote') return `<div>${face(p.av)}<span>${esc(p.name)}</span>${['Real', 'Humbug'].map(x => `<button data-vote="${x}" data-p="${p.pub}" aria-pressed="${a === x}">${x}</button>`).join('')}</div>`;
     if (p.manual && k === 'year') return `<div>${face(p.av)}<span>${esc(p.name)}</span><input id="yr${p.pub}" data-yr="${p.pub}" inputmode="numeric" maxlength="4" placeholder="Year" value="${esc(a || '')}" aria-label="${esc(p.name)}'s guess"></div>`;
     return `<div class="${a ? 'in' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? 'Answered' : p.manual ? 'Mark after the answer' : 'Thinking…'}</em></div>`;
   };
-  return `${head}<div class="stage low">${stage}</div>${done ? `<div class="cap">${esc(cap)}</div>` : ''}<div class="vote">${G.players.map(chip).join('')}</div>
+  return `${head}<div class="stage low ${it.src ? 'photo white' : ''}">${stage}${k === 'sheet' ? `<b class="num">${G.i + 1}</b>` : ''}</div>${done ? `<div class="cap">${esc(cap)}</div>` : ''}${k === 'sheet' && !done ? '' : `<div class="vote">${G.players.map(chip).join('')}</div>`}
 <div class="row">${back}${done ? btn('next', nextL, 'Space') : btn('answer', 'Show answer', 'Space') + btn('next', nextL, 'N', '')}</div>`;
 }
 const breakdown = p => Object.entries(p.by || {}).filter(([, n]) => n).map(([g, n]) => `${GAMES[g]?.name || 'Host’s points'} ${n}`).join(' · ');
@@ -371,7 +394,7 @@ su.addEventListener('click', e => { const b = e.target.closest('button'); if (!b
   if (x === 'match') return say(matchNote(matchSongs()));
   const mv = b.dataset.up || b.dataset.down; if (mv) { const ids = ordered('mus').map(m => m.id), i = ids.findIndex(z => z == mv), j = i + (b.dataset.up ? -1 : 1); [ids[i], ids[j]] = [ids[j], ids[i]]; setOrder(ids); return drawSetup(); }
   if (b.dataset.del) { media = media.filter(m => m.id != b.dataset.del); tx('readwrite', s => s.delete(+b.dataset.del)); drawSetup(); } });
-su.addEventListener('close', () => { if (G.view === 'game' && (G.phase === 'ready' || kind() !== 'buzz' && G.phase === 'open' && !Object.keys(G.ans).length)) { G.set = sets(G.game)[G.set] && G.i ? G.set : Object.keys(sets(G.game))[0]; load(Math.min(G.i, list().length - 1)); } else draw(); });
+su.addEventListener('close', () => { if (G.view === 'game' && kind() !== 'sheet' && (G.phase === 'ready' || kind() !== 'buzz' && G.phase === 'open' && !Object.keys(G.ans).length)) { G.set = sets(G.game)[G.set] && G.i ? G.set : Object.keys(sets(G.game))[0]; load(Math.min(G.i, list().length - 1)); } else draw(); });
 
 /* ---------- controls ---------- */
 document.addEventListener('click', e => {
@@ -379,30 +402,31 @@ document.addEventListener('click', e => {
   if (d.a) act[d.a]();
   else if (d.game) { G.game = d.game; G.view = 'intro'; if (d.game === 'pic') Object.values(PHOTOS).flat().forEach(([, f]) => { new Image().src = photoUrl(f); }); G.set = Object.keys(sets(d.game))[0]; G.q++; update(); swoosh(); }
   else if (d.cycle) { const p = find(d.cycle), all = Object.keys(CAST), f = free(); for (let i = 1; p && i <= all.length; i++) { const a = all[(all.indexOf(p.av) + i) % all.length]; if (f.includes(a)) { p.av = a; break; } } hop = d.cycle; beep(780, .1); update(); }
+  else if (d.zoom) { zoom = +d.zoom; draw(); }
   else if (d.set) { G.set = d.set; load(0); }
-  else if (d.rm) { G.players = G.players.filter(p => p.pub !== d.rm); G.out = G.out.filter(x => x !== d.rm); delete G.ans[d.rm]; delete G.got[d.rm]; if (G.who === d.rm) { G.who = null; if (['buzzed', 'bonus'].includes(G.phase)) G.phase = 'done'; } update(); }
+  else if (d.rm) { G.players = G.players.filter(p => p.pub !== d.rm); G.out = G.out.filter(x => x !== d.rm); delete G.ans[d.rm]; delete G.got[d.rm]; Object.values(G.sheets).forEach(s => delete s.ans[d.rm]); if (G.who === d.rm) { G.who = null; if (['buzzed', 'bonus'].includes(G.phase)) G.phase = 'done'; } update(); }
   else if (d.buzz) hostBuzz(d.buzz);
   else if (d.pt) { snap(); give(d.p, +d.pt, 'extra'); update(); }
-  else if (d.mark) { snap(); if (G.got[d.mark]) { give(d.mark, -1); delete G.got[d.mark]; } else { give(d.mark, 1); G.got[d.mark] = 1; } update(); }
+  else if (d.mark) { snap(); if (G.got[d.mark]) { give(d.mark, -1); delete G.got[d.mark]; } else { give(d.mark, 1); G.got[d.mark] = 1; } keep(); update(); }
   else if (d.vote) { G.ans[d.p] = { n: 1, v: d.vote }; update(); }
   if (document.activeElement === b) b.blur();
 });
 document.addEventListener('input', e => { const y = e.target.dataset?.yr; if (y) { G.ans[y] = { n: 1, v: e.target.value.trim() }; save(); } });
-document.addEventListener('change', e => { if (e.target.id === 'secs') { P.secs = +e.target.value; savePrefs(); e.target.blur(); } });
+document.addEventListener('error', e => { if (e.target.matches?.('.cell img, .photo img')) say2('A photo did not load. Check the internet, then refresh.'); }, true);
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (G.view === 'intro' && [' ', 'Enter', 'n'].includes(e.key)) { e.preventDefault(); return act.begin(); }
   if (G.view !== 'game') return;
   const k = e.key.toLowerCase(), buzz = kind() === 'buzz';
   if (buzz && /^[1-9]$/.test(k)) return G.players[k - 1] && hostBuzz(G.players[k - 1].pub);
-  const a = G.phase === 'bonus' ? { y: 'film', x: 'nofilm' }[k] : G.phase === 'buzzed' ? { y: 'yes', x: 'no', escape: 'cancel' }[k]
-    : { ' ': G.phase === 'done' ? 'next' : !buzz ? 'answer' : G.phase === 'ready' ? 'go' : 'toggle', r: G.phase === 'open' && 'answer', n: 'next', arrowright: 'next' }[k];
+  const a = kind() === 'sheet' && G.phase === 'open' ? { arrowright: 'bigger', arrowleft: 'before', escape: 'small' }[k] : G.phase === 'bonus' ? { y: 'film', x: 'nofilm' }[k] : G.phase === 'buzzed' ? { y: 'yes', x: 'no', escape: 'cancel' }[k]
+    : { ' ': G.phase === 'done' ? 'next' : !buzz ? 'answer' : G.phase === 'ready' ? 'go' : 'toggle', r: ['open', 'mark'].includes(G.phase) && 'answer', n: 'next', arrowright: 'next' }[k];
   if (a) { e.preventDefault(); act[a](); }
 });
 
 /* ---------- start ---------- */
 async function connect() { const c = G.code; up = false; const n = await Net.join(c, 'tv', m => { if (c === G.code) hear(m); }, s => { if (c !== G.code) return; const was = up; up = s; if (s) push(); if (was !== s) draw(); }); if (c !== G.code) return n.close(); net = n; push(); }
-if (G.view === 'game') { if (!GAMES[G.game]) G.view = 'home'; else { if (kind() === 'buzz' && G.phase !== 'done') { G.phase = 'ready'; G.who = null; } openAt = performance.now(); prepare(); } }
+if (G.view === 'game') { if (!GAMES[G.game]) G.view = 'home'; else if (kind() === 'sheet') { if (!['open', 'mark', 'done'].includes(G.phase) || !G.sheets[G.set]) { G.phase = 'open'; G.i = 0; list(); sheet(); } } else { if (kind() === 'buzz' && G.phase !== 'done') { G.phase = 'ready'; G.who = null; } openAt = performance.now(); prepare(); } }
 if (mine('mus').length && !P.sorted) { P.sorted = true; matchSongs(); }
 G.players.forEach(p => dress(p)); save(); draw();
 connect().catch(() => { $('#net').textContent = 'This browser cannot host. Try Chrome or Edge.'; });

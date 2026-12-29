@@ -51,17 +51,20 @@ function draw() {
   if (k === 'wait') txt = u.t;
   const lobby = k === 'lobby'; $('#pick').hidden = !lobby; if (lobby) { cls = 'mine small'; txt = 'You’re in!'; hint = wish && mine.av !== wish ? 'Asking…' : 'Pick your character, then watch the TV'; picker(); }
   if (k === 'final') { cls = mine.place === 1 && mine.score ? 'mine' : 'wait'; txt = mine.place === 1 && mine.score ? 'You won!' : `You came ${ordinal(mine.place)}`; hint = `Final score: ${points(mine.score)}`; }
-  if (k === 'buzz') {
+  const form = k === 'sheet'; $('#sheet').hidden = !form; if (form) paper(u); else if (sid) { if (k === 'marked') sendSheet(); sid = ''; }
+  if (k === 'marked') { cls = done && mine.got ? 'mine' : 'wait'; txt = done ? (mine.got ? `Yes! +${mine.got}` : 'Not this one') : 'Time to mark!'; if (done) hint = `${u.h}: it was ${u.a}`; }
+  else if (k === 'buzz') {
     if (u.phase === 'open') { if (out) { txt = 'Locked out'; hint = 'Someone else gets a chance now'; } else if (pressed) txt = 'Buzzed!'; else { cls = 'live'; txt = 'Buzz!'; hint = 'Tap when you know it'; } }
     if (u.phase === 'buzzed') { if (own) { cls = 'mine'; txt = 'You’re first!'; hint = 'Say your answer out loud'; } else txt = `${other || 'Someone'} got there first`; }
     if (u.phase === 'bonus') { if (own) { cls = 'mine'; txt = 'Yes! Which film?'; hint = 'Say a film it’s from for 1 more point'; } else { txt = `${other} got it`; hint = u.song; } }
     if (done) { if (own) { cls = 'mine'; txt = `Correct! +${mine.got}`; } else txt = other ? `${other} got it` : 'No points this time'; hint = `It was ${u.a}${u.f ? `, from ${u.f}` : ''}`; }
   } else if (done) { cls = mine.got ? 'mine' : 'wait'; txt = mine.got ? `Yes! +${mine.got}` : k === 'year' ? `It was ${u.a}` : sent ? 'Not this time' : 'No answer sent'; hint = k === 'vote' ? (u.a === 'Real' ? 'It’s real' : 'It was made up') : `It was ${u.a}`; }
-  const b = $('#buzz'); b.hidden = asking; b.className = cls; const pic = cls === 'live' ? '' : own || cls.startsWith('mine') || k === 'wait' || k === 'final' ? mine.av : s.who ? s.players.find(x => x.pub === s.who)?.av : ''; const html = (pic ? face(pic) : '') + `<span>${esc(txt)}</span>`; if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; } b.disabled = cls !== 'live' || lost;
+  const b = $('#buzz'); b.hidden = asking || form; b.className = cls; const pic = cls === 'live' ? '' : own || cls.startsWith('mine') || k === 'wait' || k === 'final' ? mine.av : s.who ? s.players.find(x => x.pub === s.who)?.av : ''; const html = (pic ? face(pic) : '') + `<span>${esc(txt)}</span>`; if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; } b.disabled = cls !== 'live' || lost;
   $('#clue').hidden = !(asking && u.c); $('#clue').textContent = u.c || '';
   $('#vote').hidden = !(asking && k === 'vote'); document.querySelectorAll('#vote button').forEach(x => x.setAttribute('aria-pressed', sent?.v === x.dataset.v));
   $('#ans').hidden = !(asking && k !== 'vote'); const t = $('#txt'); t.inputMode = k === 'year' ? 'numeric' : 'text'; t.maxLength = k === 'year' ? 4 : 80; $('#ansL').textContent = k === 'year' ? 'Which year?' : 'Your answer';
   if (asking) hint = sent ? (mine.n >= sent.n ? `Sent: ${sent.v}. You can change it until the answer shows.` : 'Sending…') : note || hint;
+  if (form) hint = !page.v.some(Boolean) ? 'Your answers save as you type' : mine.n >= page.n ? 'Saved. You can still change answers.' : 'Saving…';
   $('#hint').textContent = hint;
   const now = s.q + (u.phase || k); if (now !== lastPhase) { if (cls === 'live') navigator.vibrate?.(60); if (cls === 'mine') navigator.vibrate?.([120, 60, 200]); lastPhase = now; }
 }
@@ -78,9 +81,19 @@ let sent = null, count = 0, note = '';
 function answer(v) { note = ''; sent = { q: state.q, n: ++count, v }; say('ans', sent); navigator.vibrate?.(40); keepAwake(); draw(); }
 $('#vote').addEventListener('click', e => { const v = e.target.dataset.v; if (v && state) answer(v); });
 $('#ans').addEventListener('submit', e => { e.preventDefault(); const v = $('#txt').value.trim(); if (!v || !state) return; if (state.ui.k === 'year' && !/^(19|20)\d\d$/.test(v)) { sent = null; note = 'Type all four digits, like 1984.'; return draw(); } $('#txt').blur(); answer(v); });
+/* the numbered answer sheet: kept on this phone too, and resent until the TV has the latest version */
+let sid = '', page = { v: [], n: 0 }, sheetT = 0;
+function paper(u) {
+  if (sid === u.sid) return; sid = u.sid; const old = store.get('tq-sheet', null); page = old?.sid === sid ? old : { sid, n: 0, v: Array(u.n).fill('') };
+  $('#sheet').innerHTML = u.cl.map((c, i) => `<label><b>${i + 1}</b><span>${c ? `<i>${esc(c)}</i>` : ''}<input data-i="${i}" maxlength="60" value="${esc(page.v[i] || '')}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${i + 1 < u.n ? 'next' : 'done'}" aria-label="Answer ${i + 1}"></span></label>`).join(''); scrollTo(0, 0);
+}
+function sendSheet() { clearTimeout(sheetT); if (page.n) say('sheet', { sid: page.sid, n: page.n, v: page.v }); }
+$('#sheet').addEventListener('input', e => { page.v[+e.target.dataset.i] = e.target.value; page.n = Math.max(page.n + 1, Date.now()); store.set('tq-sheet', page); clearTimeout(sheetT); sheetT = setTimeout(sendSheet, 600); keepAwake(); draw(); });
+$('#sheet').addEventListener('submit', e => e.preventDefault());
+$('#sheet').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const n = $(`#sheet [data-i="${+e.target.dataset.i + 1}"]`); n ? n.focus() : e.target.blur(); });
 /* The time taken since this phone saw the round open is sent too, so a slower connection is not a disadvantage */
 function press(e) { e.preventDefault(); if ($('#buzz').disabled || pressed || state?.ui.phase !== 'open') return; pressed = { q: state.q, el: Math.round(performance.now() - opened) }; say('buzz', pressed); navigator.vibrate?.(40); keepAwake(); draw(); }
-function rebuzz() { if (wish && state?.ui.k === 'lobby' && mine.av !== wish) say('av', { av: wish }); if (state?.ui.phase !== 'open') return; if (pressed && state.q === pressed.q) say('buzz', pressed); if (sent && sent.q === state.q && mine.n < sent.n) say('ans', sent); }
+function rebuzz() { if (wish && state?.ui.k === 'lobby' && mine.av !== wish) say('av', { av: wish }); if (sid && mine?.n < page.n && Date.now() - page.n > 1500) sendSheet(); if (state?.ui.phase !== 'open') return; if (pressed && state.q === pressed.q) say('buzz', pressed); if (sent && sent.q === state.q && mine.n < sent.n) say('ans', sent); }
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mine) { keepAwake(); say('here'); } });
 
