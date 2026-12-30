@@ -4,6 +4,8 @@ const GAMES = {
   pic: { name: 'Sweet shop', type: 'sheet', one: 'Sweet', how: 'Name every sweet and chocolate on the screen. Take your time: we’ll mark them all together at the end.', about: 'Name the classic British sweets and chocolate. No rush: marked together at the end.' },
   mus: { name: 'Songs from the movies', type: 'buzz', one: 'Song', how: 'Buzz and name the song for 1 point. Then name a film it’s in for 1 more.', about: '1 point for the song, and 1 more if you can name a film it’s in.' },
   titles: { name: 'Lost in translation', type: 'write', one: 'Show', how: 'Classic British telly with every word swapped. Type the real show on your phone.', about: 'Classic British telly with every word swapped. Type the real show.' },
+  wine: { name: 'Real wine or made up?', type: 'vote', one: 'Wine', how: 'Is it a wine you can really buy, or did we make it up? Vote on your phone.', about: 'Daft wine names. Vote: real, or made up?' },
+  ads: { name: 'Finish the slogan', type: 'sheet', one: 'Slogan', how: 'Classic adverts with the end missing. Fill in as many as you can: we’ll mark them all together at the end.', about: 'Classic adverts with the end missing. Marked together at the end.' },
 };
 const OWN = 'Play your own music';
 
@@ -33,6 +35,8 @@ const ownClues = () => P.own.split('\n').map(l => l.split('=').map(x => x.trim()
 function sets(g) {
   if (g === 'pic') return { ...(mine('pic').length ? { 'Your pictures': mine('pic') } : {}), ...Object.fromEntries(Object.entries(PHOTOS).map(([k, l]) => [k, l.map(([a, f]) => ({ a, src: photoUrl(f) }))])), 'Cryptic sweets': SWEETS.map(pair) };
   if (g === 'mus') return { ...(mine('mus').length ? { 'Your tracks': tracks() } : {}), ...(ownSongs().length ? { [OWN]: ownSongs() } : {}) };
+  if (g === 'wine') return { Wines: WINES.map(([c, a, why]) => ({ c, a, why })) };
+  if (g === 'ads') return Object.fromEntries(Object.entries(SLOGANS).map(([k, l]) => [k, l.map(pair)]));
   return { ...(ownClues().length ? { 'Your clues': ownClues() } : {}), ...Object.fromEntries(Object.entries(SETS).map(([k, l]) => [k, l.map(pair)])) };
 }
 const list = () => { const s = sets(G.game); return s[G.set] || s[G.set = Object.keys(s)[0]]; };
@@ -52,7 +56,7 @@ const snap = () => { undo.push(JSON.stringify([G.players.map(p => [p.pub, p.scor
 function give(pub, d, key = G.view === 'game' ? G.game : 'extra') { const p = find(pub); if (!p) return; d = Math.max(-p.score, d); p.score += d; (p.by ??= {})[key] = (p.by[key] || 0) + d; }
 const free = () => Object.keys(CAST).filter(a => !G.players.some(p => p.av === a));
 function dress(p, want) { const f = free(); if (CAST[want] && (f.includes(want) || p.av === want)) p.av = want; else if (!CAST[p.av]) p.av = f[Math.random() * f.length | 0] || 'sprout'; }
-function unique(n) { n = String(n || 'Player').trim().slice(0, 16) || 'Player'; let k = n, i = 2; while (G.players.some(p => p.name.toLowerCase() === k.toLowerCase())) k = `${n} ${i++}`; return k; }
+function unique(n) { n = String(n || 'Player').trim().slice(0, 20) || 'Player'; let k = n, i = 2; while (G.players.some(p => p.name.toLowerCase() === k.toLowerCase())) k = `${n} ${i++}`; return k; }
 
 /* ---------- typed answers: forgiving about spelling, case and small words ---------- */
 const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -68,6 +72,8 @@ function distance(a, b) {
 }
 const ALSO = { "Some Mothers Do 'Ave 'Em": ['Some Mothers Do Have Them'], 'Absolutely Fabulous': ['Ab Fab'], 'Last of the Summer Wine': ['Last of the Summer Wines'], 'Are You Being Served?': ['Are You Being Served'], 'The Generation Game': ['Bruce Forsyth and the Generation Game'], 'Coronation Street': ['Corrie'], 'Only Fools and Horses': ['Only Fools'],
   'Jelly babies': ['Jelly baby'], 'Mint humbugs': ['Humbugs'], 'Liquorice allsorts': ['Allsorts', 'Licorice allsorts'], 'Toffee apples': ['Candy apples'], 'Sherbet lemons': ['Lemon sherbets', 'Sherbert lemons'], 'Cinder toffee (or honeycomb)': ['Honeycomb', 'Honeycomb toffee'], 'Barley sugar': ['Barley sugar sweets', 'Barley sweets'],
+  'Have a Kit Kat': ['Kit Kat'], 'On the tin': ['Tin', 'What it says on the tin', 'It says on the tin'], Specsavers: ['Spec savers'], 'Milk Tray': ['Cadburys Milk Tray'], 'Carling Black Label': ['Carling', 'Black Label'], 'Tango’d': ['Tangoed', 'Tango', 'Tangod'], 'Work, rest and play': ['Work rest play'],
+  'An egg': ['Egg'], Good: ['Good KFC'], 'Fairy Liquid': ['Fairy', 'Fairy washing up liquid'], 'Can get': ['Get'], 'Cannot reach': ['Cant reach', 'Dont reach', 'Do not reach', 'Couldnt reach'], 'In your tank': ['Tank'], 'Fruit and Nut case': ['Fruit nut case', 'Fruit and nutcase'], 'The hole': ['Hole', 'Hole in the middle'], 'Durch Technik': ['Technik'], 'Without ruining your appetite': ['Without spoiling your appetite', 'Ruining your appetite'],
   Crunchie: ['Crunchy'], Yorkie: ['Yorky'], Wispa: ['Whisper'], 'Walnut Whip': ['Walnut whirl'], "Fry's Turkish Delight": ['Turkish Delight'], "Tunnock's Caramel Wafer": ['Caramel wafer', 'Tunnocks', 'Tunnocks wafer'] };
 function right(given, answer) {
   const g = plain(given); if (!g) return false;
@@ -235,7 +241,7 @@ const act = {
   shuffle() { const ids = list().map(m => m.id), set = new Set(ids); for (let i = ids.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[ids[i], ids[j]] = [ids[j], ids[i]]; } P.order = [...P.order.filter(x => !set.has(x)), ...ids]; savePrefs(); load(0); say2('Shuffled'); },
   finish() { ask('Finish the quiz?', '<p>This shows the final leaderboard on the TV and everyone’s place on their phone. You can still go back.</p>', 'Show the leaderboard', () => { halt(); G.view = 'final'; G.q++; shown = ''; update(); drums(); }); },
   undo() { const u = undo.pop(); if (u) { const [who, got, q] = JSON.parse(u); who.forEach(([pub, s, by]) => { const p = find(pub); if (p) { p.score = s; p.by = by; } }); if (q === G.q) { G.got = got; keep(); } update(); } },
-  add() { ask('Add someone without a phone', '<label>Name <input id="nm" maxlength="16" required></label>', 'Add', () => { const n = $('#nm').value; if (G.players.length < MAX && n.trim()) { const p = { pub: Net.randomId().slice(0, 10), id: Net.randomId(), name: unique(n), score: 0, by: {}, manual: true }; dress(p); G.players.push(p); hop = p.pub; } update(); }); },
+  add() { ask('Add someone without a phone', '<label>Name <input id="nm" maxlength="20" required></label>', 'Add', () => { const n = $('#nm').value; if (G.players.length < MAX && n.trim()) { const p = { pub: Net.randomId().slice(0, 10), id: Net.randomId(), name: unique(n), score: 0, by: {}, manual: true }; dress(p); G.players.push(p); hop = p.pub; } update(); }); },
   again() { ask('Play again with the same people?', '<p>Everyone stays in the room and all scores go back to 0.</p>', 'Reset and play', () => { G.players.forEach(p => { p.score = 0; p.by = {}; }); undo = []; G.played = {}; G.best = null; G.sheets = {}; G.view = 'home'; G.q++; update(); }); },
   fresh() { ask('Start a new quiz?', '<p>This clears the players and scores, and makes a new room code. Everyone will need to join again.</p>', 'Start again', () => { const old = net; halt(); G.players = []; push(); G = blank(); undo = []; setTimeout(() => old?.close(), 800); net = null; save(); connect(); draw(); }); },
   picture: savePicture,
@@ -306,9 +312,9 @@ function vGame() {
   const head = `<div class="bar"><h2>${g.one} ${G.i + 1} of ${l.length}</h2>${S.length > 1 ? `<div class="sets">${S.map(n => `<button class="dim" data-set="${esc(n)}" aria-pressed="${n === G.set}">${esc(n)}</button>`).join('')}</div>` : ''}${first && l[0].id && l.length > 1 ? btn('shuffle', 'Shuffle order', '', '') : ''}</div>`;
   const nextL = G.i + 1 === l.length ? 'Finish round' : 'Next', back = btn('prev', k === 'sheet' && !G.i ? 'Back to answering' : 'Back', '', 'dim', !G.i && (k !== 'sheet' || !!Object.keys(sheet().told).length));
   if (k === 'sheet' && ph === 'open') {
-    const show = (x, i) => x.src ? `<img src="${esc(x.src)}" alt="Sweet ${i + 1}">` : `<p>${esc(x.c)}</p>`, big = l[zoom];
-    return `${head.replace(/<h2>.*?<\/h2>/, `<h2>Name all ${l.length}</h2>`)}${big ? `<div class="stage photo ${big.src ? 'white' : ''}">${big.src ? show(big, zoom) : `<p class="clue">${esc(big.c)}</p>`}<b class="num">${zoom + 1}</b></div>` : `<div class="grid" style="--n:${l.length > 12 ? 5 : l.length > 6 ? 4 : 3}">${l.map((x, i) => `<button class="cell ${x.src ? '' : 'words'}" data-zoom="${i}" aria-label="Show sweet ${i + 1} bigger">${show(x, i)}<b class="num">${i + 1}</b></button>`).join('')}</div>`}
-<div class="row">${big ? btn('before', 'Previous', '←', '') + btn('small', 'Show them all', 'Esc', 'dim') + btn('bigger', 'Next', '→', '') : '<span class="tip">Click a sweet to make it bigger</span>'}${btn('mark', 'Mark the answers')}</div>`;
+    const show = (x, i) => x.src ? `<img src="${esc(x.src)}" alt="Number ${i + 1}">` : `<p>${esc(x.c)}</p>`, big = l[zoom];
+    return `${head.replace(/<h2>.*?<\/h2>/, `<h2>${G.game === 'pic' ? 'Name' : 'Finish'} all ${l.length}</h2>`)}${big ? `<div class="stage photo ${big.src ? 'white' : ''}">${big.src ? show(big, zoom) : `<p class="clue">${esc(big.c)}</p>`}<b class="num">${zoom + 1}</b></div>` : `<div class="grid" style="--n:${l.length > 12 ? 5 : l.length > 6 ? 4 : 3}">${l.map((x, i) => `<button class="cell ${x.src ? '' : 'words'}" data-zoom="${i}" aria-label="Show number ${i + 1} bigger">${show(x, i)}<b class="num">${i + 1}</b></button>`).join('')}</div>`}
+<div class="row">${big ? btn('before', 'Previous', '←', '') + btn('small', 'Show them all', 'Esc', 'dim') + btn('bigger', 'Next', '→', '') : '<span class="tip">Click one to make it bigger</span>'}${btn('mark', 'Mark the answers')}</div>`;
   }
   if (k === 'buzz') {
     const ready = ph === 'ready';
@@ -321,11 +327,11 @@ ${ph === 'open' && it.ext ? `<p class="tip">${run ? 'Someone buzzed? Pause the s
   }
   const done = ph === 'done', got = Object.keys(G.got).map(p => find(p)?.name).filter(Boolean);
   const stage = k === 'year' ? `<dl class="facts">${[['In the news', it.news], ['UK Christmas number one', it.song], ['At the cinema', it.film]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : it.src ? `<img src="${esc(it.src)}" alt="">` : `<p class="clue ${it.c.length > 44 ? 'long' : ''}">${esc(it.c)}</p>`;
-  const cap = k === 'vote' ? `${it.a === 'Real' ? 'Real!' : 'Humbug!'} ${it.why}` : k === 'year' ? `${it.a}${got.length ? ` – ${and(got)} ${Object.values(G.got)[0] === 3 ? (got.length > 1 ? 'are' : 'is') + ' spot on!' : (got.length > 1 ? 'were' : 'was') + ' closest!'}` : ''}` : it.a;
+  const cap = k === 'vote' ? `${it.a === 'Real' ? 'Real!' : 'Made up!'} ${it.why}` : k === 'year' ? `${it.a}${got.length ? ` – ${and(got)} ${Object.values(G.got)[0] === 3 ? (got.length > 1 ? 'are' : 'is') + ' spot on!' : (got.length > 1 ? 'were' : 'was') + ' closest!'}` : ''}` : it.a;
   const chip = p => {
     const a = G.ans[p.pub]?.v;
     if (done) return `<div class="${G.got[p.pub] ? 'ok' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? esc(a) : p.manual ? 'On paper' : 'No answer'}</em>${k === 'write' || k === 'sheet' ? `<button data-mark="${p.pub}">${G.got[p.pub] ? 'Mark wrong' : 'Mark right'}</button>` : G.got[p.pub] ? `<b>+${G.got[p.pub]}</b>` : ''}</div>`;
-    if (p.manual && k === 'vote') return `<div>${face(p.av)}<span>${esc(p.name)}</span>${['Real', 'Humbug'].map(x => `<button data-vote="${x}" data-p="${p.pub}" aria-pressed="${a === x}">${x}</button>`).join('')}</div>`;
+    if (p.manual && k === 'vote') return `<div>${face(p.av)}<span>${esc(p.name)}</span>${['Real', 'Made up'].map(x => `<button data-vote="${x}" data-p="${p.pub}" aria-pressed="${a === x}">${x}</button>`).join('')}</div>`;
     if (p.manual && k === 'year') return `<div>${face(p.av)}<span>${esc(p.name)}</span><input id="yr${p.pub}" data-yr="${p.pub}" inputmode="numeric" maxlength="4" placeholder="Year" value="${esc(a || '')}" aria-label="${esc(p.name)}'s guess"></div>`;
     return `<div class="${a ? 'in' : ''}">${face(p.av)}<span>${esc(p.name)}</span><em>${a ? 'Answered' : p.manual ? 'Mark after the answer' : 'Thinking…'}</em></div>`;
   };

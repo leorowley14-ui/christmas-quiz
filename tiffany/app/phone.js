@@ -101,7 +101,7 @@ $('#buzz').addEventListener('pointerdown', press);
 $('#buzz').addEventListener('click', press); // keyboards and screen readers
 $('#code').addEventListener('input', e => { e.target.value = Net.cleanCode(e.target.value); });
 $('#join').addEventListener('submit', e => {
-  e.preventDefault(); code = Net.cleanCode($('#code').value); me.name = $('#name').value.trim().slice(0, 16);
+  e.preventDefault(); code = Net.cleanCode($('#code').value); me.name = $('#name').value.trim().slice(0, 20);
   if (!Net.validCode(code)) return fail('The room code is five letters. Check it on the TV.');
   if (!me.name) return fail('Add your name first.');
   store.set('tq-me', me); start();

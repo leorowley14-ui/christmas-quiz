@@ -206,3 +206,8 @@ body{transition:background-color .5s}
 #sheet span{flex:1;display:grid;gap:4px}#sheet i{font-style:normal;font-size:19px}
 #sheet:not([hidden])~#hint{position:sticky;bottom:0;background:var(--deep);border-radius:14px;padding:10px}
 #sheet input{scroll-margin:90px 0 110px}#sheet:not([hidden]){padding-bottom:12px}
+[data-theme=wine]{--red:#6b1f7a;--deep:#430f4f;--pink:#f3dcf8}
+[data-theme=ads]{--red:#b0381a;--deep:#74200c;--pink:#ffe3d3}
+[data-theme=wine] #bg i,[data-theme=ads] #bg i{opacity:.075}
+@media(min-width:761px){.doors{grid-template-columns:repeat(6,minmax(0,1fr));max-height:none}.door{grid-column:span 2}.door:nth-child(4){grid-column:2/span 2}}
+@media(min-width:761px){.door .art{min-height:clamp(80px,11vh,400px)}.doors{gap:clamp(12px,1.3vw,24px)}}

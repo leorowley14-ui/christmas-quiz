@@ -26,6 +26,8 @@ const PATTERNS = {
   '': '<g fill="none" stroke="#ffd166" stroke-width="5"><path d="M0 80a80 80 0 0 1 160 0M26 80a54 54 0 0 1 108 0M52 80a28 28 0 0 1 56 0M-80 160a80 80 0 0 1 160 0M-54 160a54 54 0 0 1 108 0M-28 160a28 28 0 0 1 56 0M80 160a80 80 0 0 1 160 0M106 160a54 54 0 0 1 108 0M132 160a28 28 0 0 1 56 0"/></g>',
   pic: '<g fill="#fff"><circle cx="44" cy="44" r="18"/><path d="M26 44L6 30v28zM62 44l20-14v28z"/><g transform="rotate(35 120 120)"><rect x="100" y="106" width="40" height="28" rx="12"/><path d="M100 120l-16-12v24zM140 120l16-12v24z"/></g></g>',
   mus: '<g fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"><path d="M36 74V26l36-8v48"/></g><g fill="#fff"><ellipse cx="27" cy="74" rx="11" ry="9"/><ellipse cx="63" cy="66" rx="11" ry="9"/><path d="M124 94l8 18 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2z"/></g>',
+  wine: '<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M24 18h36q4 36-18 40-22-4-18-40zM42 58v26M30 84h24M112 96h14v18q12 6 12 20v18h-38v-18q0-14 12-20z"/></g>',
+  ads: '<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M14 40l40-20v52L14 54zM22 56l6 22h12l-6-20M66 34l12-6M68 46h14M66 58l12 6M98 108h52v28h-28l-14 14v-14h-10z"/></g>',
   titles: '<g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M16 34h56v42H16zM44 34L32 16M44 34l14-18M100 112h44v34h-44zM122 112l-10-14M122 112l10-14"/></g>',
 };
 /* sets the colours (from style.css) and the pattern for a game, or for none */
