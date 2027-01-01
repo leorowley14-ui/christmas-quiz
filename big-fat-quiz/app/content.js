@@ -79,7 +79,7 @@ const SMASH = {
   Food: ['Every picture is something to eat', [
     ['The blocky game with Creepers in it', 'Minecraft', 'Afternoon tea', 'aft', 'Scones and tea.jpg'],
     ['The YouTuber famous for giving away piles of cash', 'MrBeast', 'Easter egg', 'east', 'Easter egg with foil.jpg'],
-    ['The sitcom with Del Boy and Rodney', 'Only Fools and Horses', 'Sesame seeds', 'ses', 'Sa white sesame seeds.jpg'],
+    ['The Queen of Pop who sang Like a Prayer', 'Madonna', 'Nachos', 'na', 'Nachos-cheese (cropped).jpg'],
     ['The England forward who celebrates with a shiver', 'Cole Palmer', 'Meringue', 'mer', 'Homemade meringues (16961016019).jpg'],
   ]],
   Animals: ['Every picture is an animal', [
@@ -92,10 +92,10 @@ const SMASH = {
     ['The online games platform where kids beg their parents for Robux', 'Roblox', 'Oxford', 'ox', 'Oxford - Roof of Radcliffe Camera - geograph.org.uk - 1329254.jpg'],
     ['Nintendo’s plumber with a moustache', 'Mario', 'Rio de Janeiro', 'rio', 'Christ the Redeemer - Cristo Redentor.jpg'],
     ['Peter Parker’s secret identity', 'Spider-Man', 'Manhattan', 'man', 'View of Empire State Building from Rockefeller Center New York City dllu.jpg'],
-    ['The war game series with Modern Warfare and Warzone', 'Call of Duty', 'Tyne Bridge', 'ty', 'Tyne Bridge, Newcastle upon Tyne (geograph 3394344).jpg'],
+    ['Mufasa’s son in The Lion King', 'Simba', 'Barcelona', 'ba', 'Barcelona - Exterior of the Apse of the Sagrada Família - Western exposure.jpg'],
   ]],
   'Odd objects': ['It could be absolutely anything', [
-    ['Yorkshire’s other soap, set in the Dales', 'Emmerdale', 'Dalek', 'dale', 'Dalek prop.jpg'],
+    ['The Geordie duo who host I’m a Celebrity', 'Ant and Dec', 'Deckchair', 'dec', 'Deckchair 600.jpg'],
     ['The Norwegian striker who joined Man City in 2022', 'Erling Haaland', 'Land Rover', 'land', 'Land Rover Defender 110 Station Wagon 2016 - front.jpg'],
     ['The time traveller with a police box', 'Doctor Who', 'Whoopee cushion', 'who', 'Whoopee cushion.jpg'],
     ['The contest in a tent with Paul Hollywood', 'The Great British Bake Off', 'Office chair', 'off', 'Buerostuhl (fcm).jpg'],
@@ -105,10 +105,10 @@ const SMASH = {
 /* photographers for every Wikimedia Commons photo used above: file name → [name, licence] */
 const CREDITS = {
   'Eggo toaster waffle.jpg': ['PenguinSnail', 'CC BY-SA 4.0'], 'Spaghetti Tacos.jpg': ['Pacamah', 'CC BY-SA 4.0'],
-  'Scones and tea.jpg': ['AlphaLemur', 'CC BY-SA 4.0'], 'Dalek prop.jpg': ['PerfidiousSnatch', 'CC0'], 'Easter egg with foil.jpg': ['Tiia Monto', 'CC BY-SA 4.0'], 'Sa white sesame seeds.jpg': ['Sanjay ach', 'CC BY-SA 3.0'],
+  'Scones and tea.jpg': ['AlphaLemur', 'CC BY-SA 4.0'], 'Deckchair 600.jpg': ['Sannse', 'CC BY-SA 3.0'], 'Easter egg with foil.jpg': ['Tiia Monto', 'CC BY-SA 4.0'], 'Nachos-cheese (cropped).jpg': ['chee.hong', 'CC BY 2.0'],
   'Lovely pet Hamster P (4985402030).jpg': ['kitty.green66', 'CC BY-SA 2.0'], 'Chihuahua lala café claro.jpg': ['Banne27', 'CC BY-SA 4.0'], 'Oxford - Roof of Radcliffe Camera - geograph.org.uk - 1329254.jpg': ['Peter Trimming', 'CC BY-SA 2.0'], 'Jack Russell Terrier 1.jpg': ['Plank', 'CC BY 3.0'],
   'Land Rover Defender 110 Station Wagon 2016 - front.jpg': ['DeFacto', 'CC BY-SA 4.0'], 'Whoopee cushion.jpg': ['Grombo', 'CC BY-SA 3.0'], 'Christ the Redeemer - Cristo Redentor.jpg': ['Arne Müseler', 'CC BY-SA 3.0 DE'], 'Buerostuhl (fcm).jpg': ['Frank C. Müller, Baden-Baden', 'CC BY-SA 4.0'],
-  'Homemade meringues (16961016019).jpg': ['Ruth Hartnup', 'CC BY 2.0'], 'Florida Manatee FWS 23.jpg': ['Keith Ramos / USFWS', 'Public domain'], 'View of Empire State Building from Rockefeller Center New York City dllu.jpg': ['Dllu', 'CC BY-SA 4.0'], 'Tyne Bridge, Newcastle upon Tyne (geograph 3394344).jpg': ['Andrew Curtis', 'CC BY-SA 2.0'],
+  'Homemade meringues (16961016019).jpg': ['Ruth Hartnup', 'CC BY 2.0'], 'Florida Manatee FWS 23.jpg': ['Keith Ramos / USFWS', 'Public domain'], 'View of Empire State Building from Rockefeller Center New York City dllu.jpg': ['Dllu', 'CC BY-SA 4.0'], 'Barcelona - Exterior of the Apse of the Sagrada Família - Western exposure.jpg': ['Didier Descouens', 'CC BY-SA 4.0'],
 };
 const photoUrl = (f, w = 1280) => f[0] === '/' ? `https://image.tmdb.org/t/p/w${w}${f}` : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}`;
 const smashed = ([, a, b, both]) => a + b.slice(both.length);

@@ -3,9 +3,9 @@
 <title>Host's answers</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="app/style.css?v=4"></head>
+<link rel="stylesheet" href="app/style.css?v=5"></head>
 <body class="sheet"><h1>Host’s answers</h1><p>Players, no peeking!</p><div id="all"></div>
-<script src="app/net.js?v=4"></script><script src="app/content.js?v=4"></script><script>
+<script src="app/net.js?v=5"></script><script src="app/content.js?v=5"></script><script>
 const rows = [['Movie munch', FILMS.map(([a]) => ['', a])], ['Telly dinners', TELLY.map(([a]) => ['', a])], ['Real or made up?', FOODS.map(([c, , a, why]) => [c, a + '. ' + why])], ['The swap', SWAP.map(([w, q, a]) => [(w === 'old' ? 'Grown-ups: ' : 'Captains: ') + q, a])], ...Object.entries(SMASH).map(([k, [, l]]) => ['Answer Smash: ' + k, l.map(x => [x[0] + ' + picture of: ' + x[2], smashed(x)])])];
 document.querySelector('#all').innerHTML = rows.map(([t, l]) => `<h2>${esc(t)}</h2><ol>${l.map(([c, a]) => `<li>${c ? esc(c) + '<br>' : ''}<strong>${esc(a)}</strong></li>`).join('')}</ol>`).join('') + '<h2>Credits</h2><p>Film and TV stills come from <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Other photos are from Wikimedia Commons:</p><ul>' + Object.entries(CREDITS).map(([f, [by, lic]]) => `<li><a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f.replace(/\.\w+$/, ''))}</a>: ${by ? esc(by) + ', ' : ''}${esc(lic)}</li>`).join('') + '</ul>';
 </script></body></html>
