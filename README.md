@@ -20,3 +20,6 @@ Film pictures can come from TMDB with your own key, which is kept in your browse
 repository. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 `tiffany/` is a separate birthday quiz built on the same buzzers: sweets, film songs and British telly.
+
+`scran/` is Scran Slam, a family team quiz: food from films and telly, made-up foods, a grown-ups and captains swap round,
+and Answer Smash. Its film and TV stills come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
