@@ -27,7 +27,7 @@ const put = m => tx('readwrite', s => s.put({ id: m.id, kind: m.kind, name: m.na
 const mine = k => media.filter(m => m.kind === k).map(m => ({ a: m.name, src: m.path ? photoUrl(m.path) : m.src, whole: !m.path, id: m.id }));
 
 /* ---------- questions ---------- */
-const still = ([a, f, crop]) => ({ a, src: photoUrl(f), crop, whole: f[0] !== '/' });
+const still = ([a, f, crop]) => ({ a, src: photoUrl(f), crop });
 function sets(g) {
   if (g === 'film' || g === 'telly') return { [g === 'film' ? 'Films' : 'Telly']: (g === 'film' ? FILMS : TELLY).map(still), ...(mine(g).length ? { 'Your pictures': mine(g) } : {}) };
   if (g === 'fake') return { Foods: FOODS.map(([c, what, a, why]) => ({ c, what, a, why })) };

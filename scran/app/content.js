@@ -20,7 +20,7 @@ const FILMS = [
   ['Turning Red', '/zvZwmIvuiiI7fuA6KzS9fjGcrN.jpg'],
 ];
 const TELLY = [
-  ['SpongeBob SquarePants', '/AcXp8S8j37JFBMGdohfryJu1PsG.jpg', [.78, .66, 2.1]],
+  ['SpongeBob SquarePants', '/AcXp8S8j37JFBMGdohfryJu1PsG.jpg', [.79, .56, 1.7]],
   ['The Simpsons', '/7G1KjBt1yvhUzwHFZNsKET3exea.jpg', [.45, .32, 2.3]],
   ['Friends', '/49W5shiaO1VYhHErOt2tJXCqfz0.jpg', [.64, .5, 1.6]],
   ['Stranger Things', 'Eggo toaster waffle.jpg'],
