@@ -5,7 +5,7 @@ const GAMES = {
   telly: { name: 'Telly dinners', type: 'sheet', one: 'Dish', how: 'Same again, but this time it’s food from TV. Name the show. We’ll mark them all together at the end.', about: 'Food from the telly. Which show is each one from?' },
   fake: { name: 'Real or made up?', type: 'vote', one: 'Food', how: 'Is this food really in a film or TV show, or did we make it up? Vote on your phone.', about: 'Ridiculous foods from films and telly. Did they exist, or did we invent them?' },
   swap: { name: 'The swap', type: 'write', one: 'Question', how: 'Grown-ups get gaming and 2026. Captains get the 80s and 90s. Nobody else may help, but each team has one lifeline.', about: 'Grown-ups do 2026, captains do the olden days. One lifeline each.' },
-  smash: { name: 'Answer Smash', type: 'buzz', one: 'Smash', how: 'Answer the question, name the picture, then smash them together. Roblox + Oxford = Robloxford. Fastest buzz goes first.', about: 'Smash two answers into one. Team against team, on the buzzer.' },
+  smash: { name: 'Answer Smash', type: 'buzz', one: 'Smash', how: 'Answer the question, name the picture, then smash them together. Mr Bean + Beanbag = Mr Beanbag. Fastest buzz goes first.', about: 'Smash two answers into one. Team against team, on the buzzer.' },
 };
 const WHO = { old: 'Grown-ups only!', young: 'Captains only!' };
 
@@ -32,7 +32,7 @@ function sets(g) {
   if (g === 'film' || g === 'telly') return { [g === 'film' ? 'Films' : 'Telly']: (g === 'film' ? FILMS : TELLY).map(still), ...(mine(g).length ? { 'Your pictures': mine(g) } : {}) };
   if (g === 'fake') return { Foods: FOODS.map(([c, what, a, why]) => ({ c, what, a, why })) };
   if (g === 'swap') return { Swap: SWAP.map(([who, c, a]) => ({ who, c, a })) };
-  return { Smashes: SMASH.map(x => ({ q: x[0], one: x[1], two: x[2], both: x[3], src: photoUrl(x[4]), a: smashed(x) })) };
+  return { Smashes: Object.entries(SMASH).flatMap(([cat, [tip, l]]) => l.map((x, n) => ({ cat, tip, n, of: l.length, q: x[0], one: x[1], two: x[2], both: x[3], src: photoUrl(x[4]), a: smashed(x) }))) };
 }
 const list = () => { const s = sets(G.game); return s[G.set] || s[G.set = Object.keys(s)[0]]; };
 const item = () => { const l = list(); return l[G.i = Math.min(G.i, l.length - 1)]; };
@@ -265,8 +265,8 @@ function vGame() {
   }
   if (k === 'buzz') {
     const ready = ph === 'ready', o = it.both.length, same = it.one.slice(0, -o), mid = it.one.slice(-o), end = it.two.slice(o), buzzer = w ? face(find(G.who).av) : '';
-    const stage = ready ? '<p>Fingers on buzzers…</p>' : `<div class="sm"><p>${esc(it.q)}</p><b>+</b><div class="pic2 photo"><img src="${esc(it.src)}" alt=""></div></div>`;
-    return `${head}<div class="stage">${stage}</div>
+    const stage = ready ? it.n ? '<p>Fingers on buzzers…</p>' : `<div class="words2"><p class="clue">${esc(it.cat)}</p><p class="what">${esc(it.tip)}</p></div>` : `<div class="sm"><p>${esc(it.q)}</p><b>+</b><div class="pic2 photo"><img src="${esc(it.src)}" alt=""></div></div>`;
+    return `${head}<div class="stage ${ready ? '' : 'turned'}">${ready ? '' : `<div class="turn">${esc(it.cat)}, ${it.n + 1} of ${it.of}</div>`}${stage}</div>
 ${ph === 'done' ? `<div class="cap">${buzzer}<span>${esc(same)}<mark>${esc(mid)}</mark>${esc(end)}${w ? ` – 1 point to ${esc(w)}!` : ''}<small>${esc(it.one)} + ${esc(it.two)}</small></span></div>` : ph === 'buzzed' ? `<div class="cap green">${buzzer}${esc(w || '')}!</div>` : ''}
 <div class="row">${ph === 'buzzed' ? btn('yes', 'Right', 'Y', 'yes') + btn('no', 'Wrong', 'X', 'dim') + btn('cancel', 'Not them', 'Esc', '')
   : back + (ready ? btn('go', 'Show the question', 'Space') : ph === 'open' ? btn('answer', 'Show answer', 'R', '') : '') + btn('next', nextL, 'N', ph === 'done' ? 'go' : '')}</div>`;

@@ -74,23 +74,33 @@ const SWAP = [
   ['young', 'Which colourful puzzle cube was named after its Hungarian inventor?', 'Rubik’s Cube'],
 ];
 
-/* Answer Smash: [question, its answer, what the picture shows, the letters they share, photo on Wikimedia Commons] */
-const SMASH = [
-  ['The blocky game with Creepers in it', 'Minecraft', 'Afternoon tea', 'aft', 'Scones and tea.jpg'],
-  ['Yorkshire’s other soap, set in the Dales', 'Emmerdale', 'Dalek', 'dale', 'Dalek prop.jpg'],
-  ['The YouTuber famous for giving away piles of cash', 'MrBeast', 'Easter egg', 'east', 'Easter egg with foil.jpg'],
-  ['The sitcom with Del Boy and Rodney', 'Only Fools and Horses', 'Sesame seeds', 'ses', 'Sa white sesame seeds.jpg'],
-  ['The England midfielder who joined Real Madrid in 2023', 'Jude Bellingham', 'Hamster', 'ham', 'Lovely pet Hamster P (4985402030).jpg'],
-  ['The 90s keyring pet that died if you forgot to feed it', 'Tamagotchi', 'Chihuahua', 'chi', 'Chihuahua lala café claro.jpg'],
-  ['The online platform where you’d play Brookhaven', 'Roblox', 'Oxford', 'ox', 'Oxford - Roof of Radcliffe Camera - geograph.org.uk - 1329254.jpg'],
-  ['The shop where you rented films on a Friday night', 'Blockbuster', 'Terrier', 'ter', 'Jack Russell Terrier 1.jpg'],
-  ['The Norwegian striker who joined Man City in 2022', 'Erling Haaland', 'Land Rover', 'land', 'Land Rover Defender 110 Station Wagon 2016 - front.jpg'],
-  ['The time traveller with a police box', 'Doctor Who', 'Whoopee cushion', 'who', 'Whoopee cushion.jpg'],
-  ['Nintendo’s plumber with a moustache', 'Mario', 'Rio de Janeiro', 'rio', 'Christ the Redeemer - Cristo Redentor.jpg'],
-  ['The contest in a tent with Paul Hollywood', 'The Great British Bake Off', 'Office chair', 'off', 'Buerostuhl (fcm).jpg'],
-  ['The England forward who celebrates with a shiver', 'Cole Palmer', 'Mermaid', 'mer', 'Expo 2010 Denmark Pavilion- Little Mermaid Statue from Copenhagen Harbor 03.jpg'],
-  ['Peter Parker’s secret identity', 'Spider-Man', 'Mandarin', 'man', 'Mandarin Oranges (Citrus Reticulata).jpg'],
-];
+/* Answer Smash, grouped by what the picture shows: [question, its answer, the picture, the letters they share, photo on Wikimedia Commons] */
+const SMASH = {
+  Food: ['Every picture is something to eat', [
+    ['The blocky game with Creepers in it', 'Minecraft', 'Afternoon tea', 'aft', 'Scones and tea.jpg'],
+    ['The YouTuber famous for giving away piles of cash', 'MrBeast', 'Easter egg', 'east', 'Easter egg with foil.jpg'],
+    ['The sitcom with Del Boy and Rodney', 'Only Fools and Horses', 'Sesame seeds', 'ses', 'Sa white sesame seeds.jpg'],
+    ['The England forward who celebrates with a shiver', 'Cole Palmer', 'Meringue', 'mer', 'Homemade meringues (16961016019).jpg'],
+  ]],
+  Animals: ['Every picture is an animal', [
+    ['The England midfielder who joined Real Madrid in 2023', 'Jude Bellingham', 'Hamster', 'ham', 'Lovely pet Hamster P (4985402030).jpg'],
+    ['The 90s keyring pet that died if you forgot to feed it', 'Tamagotchi', 'Chihuahua', 'chi', 'Chihuahua lala café claro.jpg'],
+    ['The shop where you rented films on a Friday night', 'Blockbuster', 'Terrier', 'ter', 'Jack Russell Terrier 1.jpg'],
+    ['The yellow arcade hero who gets chased by ghosts', 'Pac-Man', 'Manatee', 'man', 'Florida Manatee FWS 23.jpg'],
+  ]],
+  Places: ['Every picture is somewhere famous', [
+    ['The online games platform where kids beg their parents for Robux', 'Roblox', 'Oxford', 'ox', 'Oxford - Roof of Radcliffe Camera - geograph.org.uk - 1329254.jpg'],
+    ['Nintendo’s plumber with a moustache', 'Mario', 'Rio de Janeiro', 'rio', 'Christ the Redeemer - Cristo Redentor.jpg'],
+    ['Peter Parker’s secret identity', 'Spider-Man', 'Manhattan', 'man', 'View of Empire State Building from Rockefeller Center New York City dllu.jpg'],
+    ['The war game series with Modern Warfare and Warzone', 'Call of Duty', 'Tyne Bridge', 'ty', 'Tyne Bridge, Newcastle upon Tyne (geograph 3394344).jpg'],
+  ]],
+  'Odd objects': ['It could be absolutely anything', [
+    ['Yorkshire’s other soap, set in the Dales', 'Emmerdale', 'Dalek', 'dale', 'Dalek prop.jpg'],
+    ['The Norwegian striker who joined Man City in 2022', 'Erling Haaland', 'Land Rover', 'land', 'Land Rover Defender 110 Station Wagon 2016 - front.jpg'],
+    ['The time traveller with a police box', 'Doctor Who', 'Whoopee cushion', 'who', 'Whoopee cushion.jpg'],
+    ['The contest in a tent with Paul Hollywood', 'The Great British Bake Off', 'Office chair', 'off', 'Buerostuhl (fcm).jpg'],
+  ]],
+};
 
 /* photographers for every Wikimedia Commons photo used above: file name → [name, licence] */
 const CREDITS = {
@@ -98,7 +108,7 @@ const CREDITS = {
   'Scones and tea.jpg': ['AlphaLemur', 'CC BY-SA 4.0'], 'Dalek prop.jpg': ['PerfidiousSnatch', 'CC0'], 'Easter egg with foil.jpg': ['Tiia Monto', 'CC BY-SA 4.0'], 'Sa white sesame seeds.jpg': ['Sanjay ach', 'CC BY-SA 3.0'],
   'Lovely pet Hamster P (4985402030).jpg': ['kitty.green66', 'CC BY-SA 2.0'], 'Chihuahua lala café claro.jpg': ['Banne27', 'CC BY-SA 4.0'], 'Oxford - Roof of Radcliffe Camera - geograph.org.uk - 1329254.jpg': ['Peter Trimming', 'CC BY-SA 2.0'], 'Jack Russell Terrier 1.jpg': ['Plank', 'CC BY 3.0'],
   'Land Rover Defender 110 Station Wagon 2016 - front.jpg': ['DeFacto', 'CC BY-SA 4.0'], 'Whoopee cushion.jpg': ['Grombo', 'CC BY-SA 3.0'], 'Christ the Redeemer - Cristo Redentor.jpg': ['Arne Müseler', 'CC BY-SA 3.0 DE'], 'Buerostuhl (fcm).jpg': ['Frank C. Müller, Baden-Baden', 'CC BY-SA 4.0'],
-  'Expo 2010 Denmark Pavilion- Little Mermaid Statue from Copenhagen Harbor 03.jpg': ['Gary Lee Todd, Ph.D.', 'CC0'], 'Mandarin Oranges (Citrus Reticulata).jpg': ['Joe Ravi', 'CC BY-SA 3.0'],
+  'Homemade meringues (16961016019).jpg': ['Ruth Hartnup', 'CC BY 2.0'], 'Florida Manatee FWS 23.jpg': ['Keith Ramos / USFWS', 'Public domain'], 'View of Empire State Building from Rockefeller Center New York City dllu.jpg': ['Dllu', 'CC BY-SA 4.0'], 'Tyne Bridge, Newcastle upon Tyne (geograph 3394344).jpg': ['Andrew Curtis', 'CC BY-SA 2.0'],
 };
 const photoUrl = (f, w = 1280) => f[0] === '/' ? `https://image.tmdb.org/t/p/w${w}${f}` : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(f)}?width=${w}`;
 const smashed = ([, a, b, both]) => a + b.slice(both.length);
