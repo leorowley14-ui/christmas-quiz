@@ -207,7 +207,7 @@ body{transition:background-color .5s}
 @media(min-width:761px){.doors{grid-template-columns:repeat(6,minmax(0,1fr));max-height:none}.door{grid-column:span 2}.door:nth-child(4){grid-column:2/span 2}}
 @media(min-width:761px){.door .art{min-height:clamp(80px,11vh,400px)}.doors{gap:clamp(12px,1.3vw,24px)}}
 
-/* ---------- Scran Slam ---------- */
+/* ---------- Big Fat Quiz ---------- */
 [data-theme=film]{--red:#b3261e;--deep:#74120d;--pink:#ffe0d9}
 [data-theme=telly]{--red:#0a6372;--deep:#053f4a;--pink:#d2f2f4}
 [data-theme=fake]{--red:#38701c;--deep:#21480e;--pink:#e4f6cf}

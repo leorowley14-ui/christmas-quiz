@@ -296,10 +296,10 @@ async function savePicture() {
   const r = ranked(), W = 1200, H = 250 + r.length * 104 + 60, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const fit = (t, w) => { while (x.measureText(t).width > w && t.length > 2) t = t.slice(0, -2) + '…'; return t; };
   const faces = await Promise.all(r.map(p => new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = faceUrl(p.av); })));
-  x.fillStyle = '#33207a'; x.fillRect(0, 0, W, H); x.fillStyle = '#fffdf5'; x.textAlign = 'center'; x.font = '72px "Lilita One", sans-serif'; x.fillText('Scran Slam', W / 2, 110);
+  x.fillStyle = '#33207a'; x.fillRect(0, 0, W, H); x.fillStyle = '#fffdf5'; x.textAlign = 'center'; x.font = '72px "Lilita One", sans-serif'; x.fillText('Big Fat Quiz', W / 2, 110);
   x.font = '600 32px Outfit, sans-serif'; x.fillStyle = '#e2dcff'; x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 170);
   r.forEach((p, i) => { const y = 220 + i * 104; x.fillStyle = p.score && place(p) === 1 ? '#ffd23f' : '#fffdf5'; x.beginPath(); x.roundRect(80, y, W - 160, 88, 22); x.fill(); x.fillStyle = '#33207a'; x.textAlign = 'left'; x.font = '44px "Lilita One", sans-serif'; x.fillText(ordinal(place(p)), 110, y + 60); x.fillStyle = '#120826'; x.font = '600 42px Outfit, sans-serif'; if (faces[i]) x.drawImage(faces[i], 232, y + 2, 84, 84); x.fillText(fit(p.name, 560), 336, y + 58); x.textAlign = 'right'; x.font = '50px "Lilita One", sans-serif'; x.fillText(p.score, W - 115, y + 62); });
-  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Scran Slam leaderboard.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Big Fat Quiz leaderboard.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
 }
 
 /* ---------- sound ---------- */
